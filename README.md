@@ -14,13 +14,13 @@ Náš projekt **FinCore** predstavuje pohodlnú mobilnú bankovú aplikáciu na 
 6. Nastavenia
 7. Admin panel
 
-## ER diagram:
+## ER diagrama:
 
-![[Pasted image 20261101184410.png]]
+![ER diagrama](/ideaAssets/ER.png)
 
-## UML diagram:
+## UML diagrama:
 
-![[UML_FinCare.drawio.png]]
+![UML diagrama](/ideaAssets/UML.png)
 
 ## Architektúra projektu:
 
