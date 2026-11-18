@@ -1,8 +1,11 @@
 package com.entity;
 
+import lombok.With;
+
 import java.time.Instant;
 
-public record Benificiaries(
+@With
+public record Beneficiary(
         Long id,
         Long userId,
         Long recipientId,
@@ -10,7 +13,7 @@ public record Benificiaries(
         Instant createdAt
 ) {
 
-    public Benificiaries(Long id, Long userId, Long recipientId, String nickname) {
+    public Beneficiary(Long id, Long userId, Long recipientId, String nickname) {
         this(id, userId, recipientId, nickname, Instant.now());
     }
 }
