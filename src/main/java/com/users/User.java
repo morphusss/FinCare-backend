@@ -1,4 +1,4 @@
-package com.entity;
+package com.users;
 
 import lombok.With;
 
