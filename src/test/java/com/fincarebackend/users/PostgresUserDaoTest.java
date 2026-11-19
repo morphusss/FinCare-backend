@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-public class PostgresUserDaoTest extends UserDaoTest{
+class PostgresUserDaoTest extends UserDaoTest{
 
     private JdbcTemplate jdbcTemplate;
 

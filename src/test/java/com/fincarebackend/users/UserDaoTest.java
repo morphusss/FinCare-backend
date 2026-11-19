@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class UserDaoTest {
+public abstract class UserDaoTest {
 
     protected UserDao userDao;
 
