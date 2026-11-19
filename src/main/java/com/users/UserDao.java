@@ -19,7 +19,5 @@ public interface UserDao {
 
     void deactivate(Long id);
 
-    void froze(Long id);
-
     User activate(Long id) throws NotFoundException;
 }

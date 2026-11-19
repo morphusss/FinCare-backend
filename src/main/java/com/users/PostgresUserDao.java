@@ -26,8 +26,9 @@ public class PostgresUserDao implements UserDao {
         if (user == null)
             throw new BadRequestException("User cannot be null");
 
-        if (findByEmail(user.email()) != null)
+        if (isUserWithEmailAlreadyExist(user.email())) {
             throw new BadRequestException("User with email already exists");
+        }
 
         var sqlQuerry = """
                 INSERT INTO users
@@ -49,8 +50,14 @@ public class PostgresUserDao implements UserDao {
             return prepStatement;
         }, key);
 
-        Long userId = key.getKey().longValue();
+        Number id = (Number) key.getKeys().get("id");
+        Long userId = id.longValue();
         return this.findById(userId);
+    }
+
+    private boolean isUserWithEmailAlreadyExist(String email) {
+        Integer count = this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
+        return count != null && count > 0;
     }
 
     @Override
@@ -132,12 +139,7 @@ public class PostgresUserDao implements UserDao {
 
     @Override
     public void deactivate(Long id) {
-        this.jdbcTemplate.update("UPDATE users SET status = 'CLOSED' WHERE id = ?", id);
-    }
-
-    @Override
-    public void froze(Long id) {
-        this.jdbcTemplate.update("UPDATE users SET status = 'FROZEN' WHERE id = ?", id);
+        this.jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED' WHERE id = ?", id);
     }
 
     @Override
