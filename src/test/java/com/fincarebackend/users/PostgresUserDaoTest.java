@@ -1,4 +1,4 @@
-package com.users;
+package com.fincarebackend.users;
 
 import com.TestFactory;
 import org.junit.jupiter.api.AfterEach;

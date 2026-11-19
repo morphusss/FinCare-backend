@@ -1,4 +1,4 @@
-package com.beneficiaries;
+package com.fincarebackend.beneficiaries;
 
 import lombok.With;
 

@@ -1,4 +1,4 @@
-package com.accounts;
+package com.fincarebackend.accounts;
 
 import lombok.With;
 

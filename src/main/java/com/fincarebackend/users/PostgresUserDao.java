@@ -1,7 +1,7 @@
-package com.users;
+package com.fincarebackend.users;
 
-import com.BadRequestException;
-import com.NotFoundException;
+import com.fincarebackend.BadRequestException;
+import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;

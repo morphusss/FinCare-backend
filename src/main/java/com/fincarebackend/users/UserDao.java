@@ -1,7 +1,7 @@
-package com.users;
+package com.fincarebackend.users;
 
-import com.BadRequestException;
-import com.NotFoundException;
+import com.fincarebackend.BadRequestException;
+import com.fincarebackend.NotFoundException;
 
 import java.util.List;
 

@@ -1,4 +1,4 @@
-package com.audits;
+package com.fincarebackend.audits;
 
 import lombok.With;
 

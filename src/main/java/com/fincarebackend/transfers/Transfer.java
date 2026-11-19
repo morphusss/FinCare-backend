@@ -1,4 +1,4 @@
-package com.transfers;
+package com.fincarebackend.transfers;
 
 import lombok.With;
 

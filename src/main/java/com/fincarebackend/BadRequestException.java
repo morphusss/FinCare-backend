@@ -1,4 +1,4 @@
-package com;
+package com.fincarebackend;
 
 public class BadRequestException extends Exception {
 
