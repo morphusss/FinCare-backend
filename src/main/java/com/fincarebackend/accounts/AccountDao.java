@@ -10,9 +10,7 @@ public interface AccountDao {
 
     Account create(Account account) throws BadRequestException, NotFoundException;
 
-    Account update(Account account) throws BadRequestException, NotFoundException;
-
-    int changeBalance(Long accountId, BigDecimal amount) throws BadRequestException, NotFoundException;
+    Account changeBalance(Long accountId, BigDecimal amount) throws BadRequestException, NotFoundException;
 
     Account findById(Long accountId) throws NotFoundException;
 

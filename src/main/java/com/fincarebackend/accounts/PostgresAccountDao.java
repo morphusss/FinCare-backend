@@ -48,7 +48,7 @@ public class PostgresAccountDao implements AccountDao {
            return prepStatement;
         }, key);
         } catch (DuplicateKeyException e) {
-            throw new BadRequestException("Account with this unique value already exists", e);
+            throw new IllegalArgumentException("Account with this unique value already exists ", e);
         }
 
         Number id = (Number) key.getKeys().get("id");
@@ -57,38 +57,19 @@ public class PostgresAccountDao implements AccountDao {
     }
 
     @Override
-    public Account update(Account account) throws BadRequestException, NotFoundException {
-        if (account == null)
-            throw new BadRequestException("Account cannot be null");
-
-        if (account.id() == null || account.id().equals(0L))
-            throw new BadRequestException("Account must have id");
-
-        var sqlQuery = """
-                UPDATE accounts
-                SET balance = ?, status = ?
-                WHERE id = ?
-                """;
-
-        this.jdbcTemplate.update(
-                sqlQuery,
-                account.balance(),
-                account.status().toString(),
-                account.id()
-        );
-
-        return findById(account.id());
-    }
-
-    @Override
-    public int changeBalance(Long accountId, BigDecimal amount) throws BadRequestException, NotFoundException {
+    public Account changeBalance(Long accountId, BigDecimal amount) throws BadRequestException, NotFoundException {
         var sqlQuery = """
                 UPDATE accounts
                 SET balance = balance + ?
                 WHERE id = ?
+                RETURNING id, user_id, account_number, currency, balance, status, created_at
                 """;
 
-        return this.jdbcTemplate.update(sqlQuery, amount, accountId);
+        try {
+            return this.jdbcTemplate.queryForObject(sqlQuery, rowMapper, amount, accountId);
+        } catch (IncorrectResultSizeDataAccessException e) {
+            throw new NotFoundException("Account with id " + accountId + " not found");
+        }
     }
 
     @Override
