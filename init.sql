@@ -41,7 +41,8 @@ CREATE TABLE transfers
     source_amount         DECIMAL(15, 2)  NOT NULL,
     destination_amount    DECIMAL(15, 2)  NOT NULL,
     applied_exchange_rate DECIMAL(12, 6)  NOT NULL,
-    status                transfer_status NOT NULL DEFAULT 'COMPLETED',
+    status                transfer_status NOT NULL DEFAULT 'PENDING',
+    failure_message       VARCHAR(255),
     reference_message     VARCHAR(255),
     created_at            TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_transfers_sender FOREIGN KEY (sender_account_id)
