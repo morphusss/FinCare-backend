@@ -8,7 +8,6 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.util.Collections;
 import java.util.List;
 
@@ -30,20 +29,21 @@ public class PostgresAuditDao implements AuditDao {
 
         var sqlQuery = """
                 INSERT INTO audit_logs
-                (user_id, action, entity_type, entity_id)
+                (user_id, action, entity_type, entity_id, description)
                 VALUES
-                (?, ?, ?, ?)
+                (?, ?, ?, ?, ?)
                 """;
 
         var key = new GeneratedKeyHolder();
 
         this.jdbcTemplate.update(conn -> {
-           var prepStatement = conn.prepareStatement(sqlQuery, Statement.RETURN_GENERATED_KEYS);
-           prepStatement.setObject(1, audit.userId());
-           prepStatement.setString(2, audit.action());
-           prepStatement.setString(3, audit.entityType());
-           prepStatement.setLong(4, audit.entityId());
-           return prepStatement;
+            var prepStatement = conn.prepareStatement(sqlQuery, Statement.RETURN_GENERATED_KEYS);
+            prepStatement.setObject(1, audit.userId());
+            prepStatement.setString(2, audit.action());
+            prepStatement.setString(3, audit.entityType());
+            prepStatement.setLong(4, audit.entityId());
+            prepStatement.setString(5, audit.description());
+            return prepStatement;
         }, key);
 
         Number id = (Number) key.getKeys().get("id");
