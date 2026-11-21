@@ -33,8 +33,8 @@ public class PostgresTransferDao implements TransferDao {
 
         var sqlQuery = """
                 INSERT INTO transfers
-                (type, sender_id, recipient_id, source_amount,
-                destination_amount, exchange_rate, status,
+                (type, sender_account_id, recipient_account_id, source_amount,
+                destination_amount, applied_exchange_rate, status,
                 failure_message, reference_message)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
@@ -63,8 +63,8 @@ public class PostgresTransferDao implements TransferDao {
     @Override
     public Transfer findById(Long transferId) throws NotFoundException {
         var sqlQuery = """
-                SELECT id, type, sender_id, recipient_id, source_amount,
-                destination_amount, exchange_rate, status, failure_message,
+                SELECT id, type, sender_account_id, recipient_account_id, source_amount,
+                destination_amount, applied_exchange_rate, status, failure_message,
                 reference_message, created_at
                 FROM transfers
                 WHERE id = ?
@@ -80,11 +80,11 @@ public class PostgresTransferDao implements TransferDao {
     @Override
     public List<Transfer> findBySenderAccountId(Long senderAccountId) {
         var sqlQuery = """
-                SELECT id, type, sender_id, recipient_id, source_amount,
-                destination_amount, exchange_rate, status, failure_message,
+                SELECT id, type, sender_account_id, recipient_account_id, source_amount,
+                destination_amount, applied_exchange_rate, status, failure_message,
                 reference_message, created_at
                 FROM transfers
-                WHERE sender_id = ?
+                WHERE sender_account_id = ?
                 """;
 
         return Collections.unmodifiableList(this.jdbcTemplate.query(sqlQuery, rowMapper, senderAccountId));
@@ -93,11 +93,11 @@ public class PostgresTransferDao implements TransferDao {
     @Override
     public List<Transfer> findByReceiverAccountId(Long receiverAccountId) {
         var sqlQuery = """
-                SELECT id, type, sender_id, recipient_id, source_amount,
-                destination_amount, exchange_rate, status, failure_message,
+                SELECT id, type, sender_account_id, recipient_account_id, source_amount,
+                destination_amount, applied_exchange_rate, status, failure_message,
                 reference_message, created_at
                 FROM transfers
-                WHERE recipient_id = ?
+                WHERE recipient_account_id = ?
                 """;
 
         return Collections.unmodifiableList(this.jdbcTemplate.query(sqlQuery, rowMapper, receiverAccountId));
@@ -113,8 +113,8 @@ public class PostgresTransferDao implements TransferDao {
                 UPDATE transfers
                 SET status = ?
                 WHERE id = ?
-                RETURNING id, type, sender_id, recipient_id, source_amount,
-                destination_amount, exchange_rate, status, failure_message,
+                RETURNING id, type, sender_account_id, recipient_account_id, source_amount,
+                destination_amount, applied_exchange_rate, status, failure_message,
                 reference_message, created_at
                 """;
 
@@ -136,8 +136,8 @@ public class PostgresTransferDao implements TransferDao {
                 SET status = ?,
                 failure_message = ?
                 WHERE id = ?
-                RETURNING id, type, sender_id, recipient_id, source_amount,
-                destination_amount, exchange_rate, status, failure_message,
+                RETURNING id, type, sender_account_id, recipient_account_id, source_amount,
+                destination_amount, applied_exchange_rate, status, failure_message,
                 reference_message, created_at
                 """;
 
