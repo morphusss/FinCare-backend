@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface BeneficiaryDao {
 
-    Beneficiary createBeneficiary(Beneficiary beneficiary) throws BadRequestException, NotFoundException;
+    Beneficiary createBeneficiary(Beneficiary beneficiary) throws BadRequestException;
 
     Beneficiary updateBeneficiaryNickname(Beneficiary beneficiary) throws BadRequestException, NotFoundException;
 
@@ -15,7 +15,7 @@ public interface BeneficiaryDao {
 
     Beneficiary findById(Long id) throws NotFoundException;
 
-    void deleteBeneficiary(Long id);
+    void delete(Long id);
 
     void deleteByUserId(Long userId);
 }

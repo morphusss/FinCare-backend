@@ -2,7 +2,6 @@ package com.fincarebackend.accounts;
 
 import com.TestFactory;
 import com.fincarebackend.BadRequestException;
-import com.fincarebackend.NotFoundException;
 import com.fincarebackend.users.PostgresUserDao;
 import com.fincarebackend.users.User;
 import org.junit.jupiter.api.AfterEach;
@@ -15,7 +14,7 @@ class PostgresAccountDaoTest extends AccountDaoTest {
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
-    void setUp() throws BadRequestException, NotFoundException {
+    void setUp() throws BadRequestException {
         var postgres = TestFactory.INSTANCE.getPostgres();
 
         var dataSource = new PGSimpleDataSource();
@@ -28,7 +27,7 @@ class PostgresAccountDaoTest extends AccountDaoTest {
         this.accountDao = new PostgresAccountDao(this.jdbcTemplate);
 
         var userDao = new PostgresUserDao(this.jdbcTemplate);
-        User owner = userDao.create(new User(
+        User owner = userDao.createUser(new User(
                 null,
                 "account-owner-" + TestFactory.uniqueSuffix() + "@test.fincare.local",
                 "Hash",

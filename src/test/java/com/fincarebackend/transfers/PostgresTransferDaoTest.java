@@ -35,7 +35,7 @@ class PostgresTransferDaoTest extends TransferDaoTest {
         var userDao = new PostgresUserDao(this.jdbcTemplate);
         var accountDao = new PostgresAccountDao(this.jdbcTemplate);
 
-        User senderOwner = userDao.create(new User(
+        User senderOwner = userDao.createUser(new User(
                 null,
                 "sender-" + TestFactory.uniqueSuffix() + "@test.fincare.local",
                 "Hash",
@@ -44,7 +44,7 @@ class PostgresTransferDaoTest extends TransferDaoTest {
                 User.Role.CUSTOMER,
                 User.Status.ACTIVE
         ));
-        User recipientOwner = userDao.create(new User(
+        User recipientOwner = userDao.createUser(new User(
                 null,
                 "recipient-" + TestFactory.uniqueSuffix() + "@test.fincare.local",
                 "Hash",
@@ -54,7 +54,7 @@ class PostgresTransferDaoTest extends TransferDaoTest {
                 User.Status.ACTIVE
         ));
 
-        Account sender = accountDao.create(new Account(
+        Account sender = accountDao.createAccount(new Account(
                 null,
                 senderOwner.id(),
                 "SK-TRF-" + TestFactory.uniqueSuffix(),
@@ -62,7 +62,7 @@ class PostgresTransferDaoTest extends TransferDaoTest {
                 new BigDecimal("1000.00"),
                 Account.Status.ACTIVE
         ));
-        Account recipient = accountDao.create(new Account(
+        Account recipient = accountDao.createAccount(new Account(
                 null,
                 recipientOwner.id(),
                 "SK-TRF-" + TestFactory.uniqueSuffix(),
@@ -77,8 +77,18 @@ class PostgresTransferDaoTest extends TransferDaoTest {
 
     @AfterEach
     void tearDown() {
-        this.jdbcTemplate.update("DELETE FROM transfers WHERE reference_message LIKE 'REF-%'");
-        this.jdbcTemplate.update("DELETE FROM accounts WHERE account_number LIKE 'SK-TRF-%'");
+        this.jdbcTemplate.update(
+                "DELETE FROM transfers WHERE sender_account_id IN (?, ?) OR recipient_account_id IN (?, ?)",
+                this.senderAccountId,
+                this.recipientAccountId,
+                this.senderAccountId,
+                this.recipientAccountId
+        );
+        this.jdbcTemplate.update(
+                "DELETE FROM accounts WHERE id IN (?, ?)",
+                this.senderAccountId,
+                this.recipientAccountId
+        );
         this.jdbcTemplate.update("DELETE FROM users WHERE email LIKE '%@test.fincare.local'");
     }
 }

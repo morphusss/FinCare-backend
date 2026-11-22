@@ -5,9 +5,7 @@ import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 
-import java.sql.Statement;
 import java.util.Collections;
 import java.util.List;
 
@@ -22,7 +20,7 @@ public class PostgresBeneficiaryDao implements BeneficiaryDao {
     }
 
     @Override
-    public Beneficiary createBeneficiary(Beneficiary beneficiary) throws BadRequestException, NotFoundException {
+    public Beneficiary createBeneficiary(Beneficiary beneficiary) throws BadRequestException {
         if (beneficiary == null)
             throw new BadRequestException("Beneficiary cannot be null");
 
@@ -32,22 +30,18 @@ public class PostgresBeneficiaryDao implements BeneficiaryDao {
         var sqlQuerry = """
                 INSERT INTO beneficiaries
                 (user_id, recipient_account_id, nickname)
-                VALUES (?, ?, ?)
+                VALUES
+                (?, ?, ?)
+                RETURNING *
                 """;
 
-        var key = new GeneratedKeyHolder();
-
-        this.jdbcTemplate.update(conn -> {
-            var prepStatement = conn.prepareStatement(sqlQuerry, Statement.RETURN_GENERATED_KEYS);
-            prepStatement.setLong(1, beneficiary.userId());
-            prepStatement.setLong(2, beneficiary.recipientId());
-            prepStatement.setString(3, beneficiary.nickname());
-            return prepStatement;
-        }, key);
-
-        Number id = (Number) key.getKeys().get("id");
-        Long beneficiaryId = id.longValue();
-        return this.findById(beneficiaryId);
+        return this.jdbcTemplate.queryForObject(
+                sqlQuerry,
+                rowMapper,
+                beneficiary.userId(),
+                beneficiary.recipientId(),
+                beneficiary.nickname()
+        );
     }
 
     private boolean isBeneficiaryAlreadyExists(Long userId, Long recipientId) {
@@ -70,50 +64,48 @@ public class PostgresBeneficiaryDao implements BeneficiaryDao {
         if (beneficiary.id() == null || beneficiary.id().equals(0L))
             throw new BadRequestException("Beneficiary must have id");
 
-        if (beneficiary.nickname() == null || beneficiary.nickname().isEmpty())
+        if (beneficiary.nickname() == null || beneficiary.nickname().isBlank())
             throw new BadRequestException("Beneficiary cannot be blank");
 
         var sqlQuery = """
                 UPDATE beneficiaries
                 SET nickname = ?
                 WHERE id = ?
+                RETURNING *
                 """;
 
-        this.jdbcTemplate.update(sqlQuery, beneficiary.nickname(), beneficiary.id());
+        try {
+            return this.jdbcTemplate.queryForObject(
+                    sqlQuery,
+                    rowMapper,
+                    beneficiary.nickname(),
+                    beneficiary.id()
+            );
+        } catch (IncorrectResultSizeDataAccessException e) {
+            throw new NotFoundException("Beneficiary with id " + beneficiary.id() + " not found");
+        }
 
-        return this.findById(beneficiary.id());
     }
 
     @Override
     public List<Beneficiary> findByUserId(Long userId) {
-        var sqlQuery = """
-                SELECT id, user_id, recipient_account_id,
-                nickname, created_at
-                FROM beneficiaries
-                WHERE user_id = ?
-                """;
-
-        return Collections.unmodifiableList(this.jdbcTemplate.query(sqlQuery, rowMapper, userId));
+        return Collections.unmodifiableList(this.jdbcTemplate.query(
+                "SELECT * FROM beneficiaries WHERE user_id = ?",
+                rowMapper,
+                userId));
     }
 
     @Override
     public Beneficiary findById(Long id) throws NotFoundException {
-        var sqlQuery = """
-                SELECT id, user_id, recipient_account_id,
-                nickname, created_at
-                FROM beneficiaries
-                WHERE id = ?
-                """;
-
         try {
-            return this.jdbcTemplate.queryForObject(sqlQuery, rowMapper, id);
+            return this.jdbcTemplate.queryForObject("SELECT * FROM beneficiaries WHERE id = ?", rowMapper, id);
         } catch (IncorrectResultSizeDataAccessException e) {
             throw new NotFoundException("Beneficiary with id " + id + " not found");
         }
     }
 
     @Override
-    public void deleteBeneficiary(Long id) {
+    public void delete(Long id) {
         this.jdbcTemplate.update("DELETE FROM beneficiaries WHERE id = ?", id);
     }
 

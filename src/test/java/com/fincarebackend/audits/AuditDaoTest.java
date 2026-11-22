@@ -42,7 +42,7 @@ public abstract class AuditDaoTest {
     }
 
     @Test
-    void createAuditValidAuditSavesAndGeneratesId() throws BadRequestException, NotFoundException {
+    void createAuditValidAuditSavesAndGeneratesId() throws BadRequestException {
         String description = uniqueDescription();
         var newAudit = audit(description);
 
@@ -102,7 +102,7 @@ public abstract class AuditDaoTest {
     }
 
     @Test
-    void findAllRespectsPaginationAndOrdersNewestFirst() throws BadRequestException, NotFoundException {
+    void findAllRespectsPaginationAndOrdersNewestFirst() throws BadRequestException {
         var first = auditDao.createAudit(audit(uniqueDescription()));
         var second = auditDao.createAudit(audit(uniqueDescription()));
         var third = auditDao.createAudit(audit(uniqueDescription()));
@@ -117,7 +117,7 @@ public abstract class AuditDaoTest {
     }
 
     @Test
-    void findByUserIdReturnsOnlyMatchingUserLogsWithPagination() throws BadRequestException, NotFoundException {
+    void findByUserIdReturnsOnlyMatchingUserLogsWithPagination() throws BadRequestException {
         var userFirst = auditDao.createAudit(audit(testUserId, "LOGIN", "USER", testUserId, uniqueDescription()));
         auditDao.createAudit(audit(secondUserId, "LOGIN", "USER", secondUserId, uniqueDescription()));
         var userSecond = auditDao.createAudit(audit(testUserId, "LOGOUT", "USER", testUserId, uniqueDescription()));
@@ -140,5 +140,17 @@ public abstract class AuditDaoTest {
         List<Audit> found = auditDao.findByUserId(userWithoutLogs, 10, 0);
 
         assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void findAllNegativeLimitOrOffsetThrowsBadRequestException() {
+        assertThrows(BadRequestException.class, () -> auditDao.findAll(-1, 0));
+        assertThrows(BadRequestException.class, () -> auditDao.findAll(10, -1));
+    }
+
+    @Test
+    void findByUserIdNegativeLimitOrOffsetThrowsBadRequestException() {
+        assertThrows(BadRequestException.class, () -> auditDao.findByUserId(testUserId, -1, 0));
+        assertThrows(BadRequestException.class, () -> auditDao.findByUserId(testUserId, 10, -1));
     }
 }

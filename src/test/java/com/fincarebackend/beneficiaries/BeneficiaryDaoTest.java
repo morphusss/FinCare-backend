@@ -39,7 +39,7 @@ public abstract class BeneficiaryDaoTest {
     }
 
     @Test
-    void createBeneficiaryValidBeneficiarySavesAndGeneratesId() throws BadRequestException, NotFoundException {
+    void createBeneficiaryValidBeneficiarySavesAndGeneratesId() throws BadRequestException {
         String nickname = uniqueNickname();
         var newBeneficiary = beneficiary(nickname);
 
@@ -59,7 +59,7 @@ public abstract class BeneficiaryDaoTest {
     }
 
     @Test
-    void createBeneficiaryDuplicateUserAndRecipientThrowsBadRequestException() throws BadRequestException, NotFoundException {
+    void createBeneficiaryDuplicateUserAndRecipientThrowsBadRequestException() throws BadRequestException {
         beneficiaryDao.createBeneficiary(beneficiary(uniqueNickname()));
 
         assertThrows(
@@ -69,7 +69,7 @@ public abstract class BeneficiaryDaoTest {
     }
 
     @Test
-    void createBeneficiaryMultipleRecipientsForSameUserSucceeds() throws BadRequestException, NotFoundException {
+    void createBeneficiaryMultipleRecipientsForSameUserSucceeds() throws BadRequestException {
         String firstNickname = uniqueNickname();
         String secondNickname = uniqueNickname();
 
@@ -104,7 +104,7 @@ public abstract class BeneficiaryDaoTest {
     }
 
     @Test
-    void findByUserIdUserWithBeneficiariesReturnsAllUserBeneficiaries() throws BadRequestException, NotFoundException {
+    void findByUserIdUserWithBeneficiariesReturnsAllUserBeneficiaries() throws BadRequestException {
         var first = beneficiaryDao.createBeneficiary(beneficiary(testUserId, recipientAccountId, uniqueNickname()));
         var second = beneficiaryDao.createBeneficiary(beneficiary(testUserId, secondRecipientAccountId, uniqueNickname()));
 
@@ -158,21 +158,53 @@ public abstract class BeneficiaryDaoTest {
     }
 
     @Test
-    void deleteBeneficiaryExistingBeneficiaryRemovesRecord() throws BadRequestException, NotFoundException {
+    void deleteBeneficiaryExistingBeneficiaryRemovesRecord() throws BadRequestException {
         var created = beneficiaryDao.createBeneficiary(beneficiary(uniqueNickname()));
 
-        beneficiaryDao.deleteBeneficiary(created.id());
+        beneficiaryDao.delete(created.id());
 
         assertThrows(NotFoundException.class, () -> beneficiaryDao.findById(created.id()));
     }
 
     @Test
-    void deleteByUserIdExistingBeneficiariesRemovesAllForUser() throws BadRequestException, NotFoundException {
+    void deleteByUserIdExistingBeneficiariesRemovesAllForUser() throws BadRequestException {
         beneficiaryDao.createBeneficiary(beneficiary(testUserId, recipientAccountId, uniqueNickname()));
         beneficiaryDao.createBeneficiary(beneficiary(testUserId, secondRecipientAccountId, uniqueNickname()));
 
         beneficiaryDao.deleteByUserId(testUserId);
 
         assertTrue(beneficiaryDao.findByUserId(testUserId).isEmpty());
+    }
+
+    @Test
+    void updateBeneficiaryNicknameWhitespaceOnlyThrowsBadRequestException() throws BadRequestException {
+        var created = beneficiaryDao.createBeneficiary(beneficiary("Valid Nickname"));
+        var blankNickname = new Beneficiary(
+                created.id(),
+                created.userId(),
+                created.recipientId(),
+                "   "
+        );
+
+        assertThrows(BadRequestException.class, () -> beneficiaryDao.updateBeneficiaryNickname(blankNickname));
+    }
+
+    @Test
+    void updateBeneficiaryNicknameMissingIdThrowsNotFoundException() {
+        var nonExistent = new Beneficiary(
+                999_999_999L,
+                testUserId,
+                recipientAccountId,
+                "New Nickname"
+        );
+
+        assertThrows(NotFoundException.class, () -> beneficiaryDao.updateBeneficiaryNickname(nonExistent));
+    }
+
+    @Test
+    void createBeneficiaryDuplicatePairThrowsBadRequestException() throws BadRequestException {
+        beneficiaryDao.createBeneficiary(beneficiary("First Nickname"));
+
+        assertThrows(BadRequestException.class, () -> beneficiaryDao.createBeneficiary(beneficiary("Second Nickname")));
     }
 }

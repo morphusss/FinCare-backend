@@ -5,9 +5,7 @@ import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 
-import java.sql.Statement;
 import java.util.Collections;
 import java.util.List;
 
@@ -22,7 +20,7 @@ public class PostgresUserDao implements UserDao {
     }
 
     @Override
-    public User create(User user) throws NotFoundException, BadRequestException {
+    public User createUser(User user) throws BadRequestException {
         if (user == null)
             throw new BadRequestException("User cannot be null");
 
@@ -35,24 +33,19 @@ public class PostgresUserDao implements UserDao {
                 (email, password_hash, first_name, last_name, role, status)
                 VALUES
                 (?, ?, ?, ?, ?, ?)
+                RETURNING *
                 """;
 
-        var key = new GeneratedKeyHolder();
-
-        this.jdbcTemplate.update(conn -> {
-            var prepStatement = conn.prepareStatement(sqlQuerry, Statement.RETURN_GENERATED_KEYS);
-            prepStatement.setString(1, user.email());
-            prepStatement.setString(2, user.passwordHash());
-            prepStatement.setString(3, user.firstName());
-            prepStatement.setString(4, user.lastName());
-            prepStatement.setString(5, user.role().toString());
-            prepStatement.setString(6, user.status().toString());
-            return prepStatement;
-        }, key);
-
-        Number id = (Number) key.getKeys().get("id");
-        Long userId = id.longValue();
-        return this.findById(userId);
+        return this.jdbcTemplate.queryForObject(
+                sqlQuerry,
+                rowMapper,
+                user.email(),
+                user.passwordHash(),
+                user.firstName(),
+                user.lastName(),
+                String.valueOf(user.role()),
+                String.valueOf(user.status())
+        );
     }
 
     private boolean isUserWithEmailAlreadyExist(String email) {
@@ -61,14 +54,14 @@ public class PostgresUserDao implements UserDao {
     }
 
     @Override
-    public User update(User user) throws NotFoundException, BadRequestException {
+    public User updateUser(User user) throws NotFoundException, BadRequestException {
         if (user == null)
             throw new BadRequestException("User cannot be null");
 
         if (user.id() == null || user.id().equals(0L))
             throw new BadRequestException("User must have id");
 
-        if (!user.status().toString().equals("ACTIVE") ||
+        if (user.status() == null || !user.status().toString().equals("ACTIVE") ||
                 !findById(user.id()).status().toString().equals("ACTIVE"))
             throw new BadRequestException("User must be active");
 
@@ -78,33 +71,26 @@ public class PostgresUserDao implements UserDao {
                 SET email = ?, password_hash = ?, first_name = ?, last_name = ?,
                 role = ?, status = ?
                 WHERE id = ?
+                RETURNING *
                 """;
 
-        this.jdbcTemplate.update(
+        return this.jdbcTemplate.queryForObject(
                 sqlQuery,
+                rowMapper,
                 user.email(),
                 user.passwordHash(),
                 user.firstName(),
                 user.lastName(),
-                user.role().toString(),
-                user.status().toString(),
+                String.valueOf(user.role()),
+                String.valueOf(user.status()),
                 user.id()
         );
-
-        return findById(user.id());
     }
 
     @Override
     public User findById(Long id) throws NotFoundException {
-        var sqlQuerry = """
-                SELECT id, email, password_hash,
-                first_name, last_name, role, status, created_at
-                FROM users
-                WHERE id = ?
-                """;
-
         try {
-            return this.jdbcTemplate.queryForObject(sqlQuerry, rowMapper, id);
+            return this.jdbcTemplate.queryForObject("SELECT * FROM users WHERE id = ?", rowMapper, id);
         } catch (IncorrectResultSizeDataAccessException e) {
             throw new NotFoundException("User with id " + id + " not found");
         }
@@ -112,15 +98,8 @@ public class PostgresUserDao implements UserDao {
 
     @Override
     public User findByEmail(String email) throws NotFoundException {
-        var sqlQuerry = """
-                SELECT id, email, password_hash,
-                first_name, last_name, role, status, created_at
-                FROM users
-                WHERE email = ?
-                """;
-
         try {
-            return this.jdbcTemplate.queryForObject(sqlQuerry, rowMapper, email);
+            return this.jdbcTemplate.queryForObject("SELECT * FROM users WHERE email = ? ", rowMapper, email);
         } catch (IncorrectResultSizeDataAccessException e) {
             throw new NotFoundException("User with email " + email + " not found");
         }
@@ -128,13 +107,7 @@ public class PostgresUserDao implements UserDao {
 
     @Override
     public List<User> findAll() {
-        var sqlQuerry = """
-                SELECT id, email, password_hash,
-                first_name, last_name, role, status, created_at
-                FROM users
-                """;
-
-        return Collections.unmodifiableList(this.jdbcTemplate.query(sqlQuerry, rowMapper));
+        return Collections.unmodifiableList(this.jdbcTemplate.query("SELECT * FROM users", rowMapper));
     }
 
     @Override
@@ -144,7 +117,12 @@ public class PostgresUserDao implements UserDao {
 
     @Override
     public User activate(Long id) throws NotFoundException {
-        this.jdbcTemplate.update("UPDATE users SET status = 'ACTIVE' WHERE id = ?", id);
-        return findById(id);
+        try {
+            return this.jdbcTemplate.queryForObject("UPDATE users SET status = 'ACTIVE' WHERE id = ? RETURNING *",
+                    rowMapper,
+                    id);
+        } catch (IncorrectResultSizeDataAccessException e) {
+            throw new NotFoundException("User with id " + id + " not found");
+        }
     }
 }

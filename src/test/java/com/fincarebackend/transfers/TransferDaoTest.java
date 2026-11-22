@@ -40,7 +40,7 @@ public abstract class TransferDaoTest {
     }
 
     @Test
-    void createTransferValidTransferSavesAndGeneratesId() throws BadRequestException, NotFoundException {
+    void createTransferValidTransferSavesAndGeneratesId() throws BadRequestException {
         String reference = uniqueReference();
         var newTransfer = transfer(reference);
 
@@ -96,7 +96,7 @@ public abstract class TransferDaoTest {
     }
 
     @Test
-    void findBySenderAccountIdExistingTransfersReturnsMatchingTransfers() throws BadRequestException, NotFoundException {
+    void findBySenderAccountIdExistingTransfersReturnsMatchingTransfers() throws BadRequestException {
         var first = transferDao.createTransfer(transfer(uniqueReference()));
         var second = transferDao.createTransfer(transfer(uniqueReference()));
 
@@ -108,7 +108,7 @@ public abstract class TransferDaoTest {
     }
 
     @Test
-    void findByReceiverAccountIdExistingTransfersReturnsMatchingTransfers() throws BadRequestException, NotFoundException {
+    void findByReceiverAccountIdExistingTransfersReturnsMatchingTransfers() throws BadRequestException {
         var first = transferDao.createTransfer(transfer(uniqueReference()));
         var second = transferDao.createTransfer(transfer(uniqueReference()));
 
@@ -205,5 +205,12 @@ public abstract class TransferDaoTest {
 
         assertEquals(Transfer.Type.TRANSFER, transferDao.findById(transferFailed.id()).type());
         assertEquals(Transfer.Status.FAILED, transferDao.findById(transferFailed.id()).status());
+    }
+
+    @Test
+    void updateStatusNullStatusThrowsBadRequestException() throws BadRequestException {
+        var created = transferDao.createTransfer(transfer(null));
+
+        assertThrows(BadRequestException.class, () -> transferDao.updateStatus(created.id(), null));
     }
 }

@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface AuditDao {
 
-    Audit createAudit(Audit audit) throws BadRequestException, NotFoundException;
+    Audit createAudit(Audit audit) throws BadRequestException;
 
     Audit findById(Long id) throws NotFoundException;
 

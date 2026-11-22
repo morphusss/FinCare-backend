@@ -8,9 +8,9 @@ import java.util.List;
 
 public interface AccountDao {
 
-    Account create(Account account) throws BadRequestException, NotFoundException;
+    Account createAccount(Account account) throws BadRequestException;
 
-    Account changeBalance(Long accountId, BigDecimal amount) throws BadRequestException, NotFoundException;
+    Account changeBalance(Long accountId, BigDecimal amount) throws NotFoundException;
 
     Account findById(Long accountId) throws NotFoundException;
 

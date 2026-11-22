@@ -7,9 +7,9 @@ import java.util.List;
 
 public interface UserDao {
 
-    User create(User user) throws NotFoundException, BadRequestException;
+    User createUser(User user) throws BadRequestException;
 
-    User update(User user) throws NotFoundException, BadRequestException;
+    User updateUser(User user) throws NotFoundException, BadRequestException;
 
     User findById(Long id) throws NotFoundException;
 

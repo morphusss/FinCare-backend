@@ -5,9 +5,7 @@ import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 
-import java.sql.Statement;
 import java.util.Collections;
 import java.util.List;
 
@@ -22,7 +20,7 @@ public class PostgresAuditDao implements AuditDao {
     }
 
     @Override
-    public Audit createAudit(Audit audit) throws BadRequestException, NotFoundException {
+    public Audit createAudit(Audit audit) throws BadRequestException {
         if (audit == null) {
             throw new BadRequestException("Audit cannot be null");
         }
@@ -32,23 +30,18 @@ public class PostgresAuditDao implements AuditDao {
                 (user_id, action, entity_type, entity_id, description)
                 VALUES
                 (?, ?, ?, ?, ?)
+                RETURNING *
                 """;
 
-        var key = new GeneratedKeyHolder();
-
-        this.jdbcTemplate.update(conn -> {
-            var prepStatement = conn.prepareStatement(sqlQuery, Statement.RETURN_GENERATED_KEYS);
-            prepStatement.setObject(1, audit.userId());
-            prepStatement.setString(2, audit.action());
-            prepStatement.setString(3, audit.entityType());
-            prepStatement.setLong(4, audit.entityId());
-            prepStatement.setString(5, audit.description());
-            return prepStatement;
-        }, key);
-
-        Number id = (Number) key.getKeys().get("id");
-        Long auditId = id.longValue();
-        return this.findById(auditId);
+        return this.jdbcTemplate.queryForObject(
+                sqlQuery,
+                rowMapper,
+                audit.userId(),
+                audit.action(),
+                audit.entityType(),
+                audit.entityId(),
+                audit.description()
+        );
     }
 
     @Override

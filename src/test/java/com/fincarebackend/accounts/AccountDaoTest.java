@@ -42,11 +42,11 @@ public abstract class AccountDaoTest {
     }
 
     @Test
-    void createValidAccountSavesAndGeneratesId() throws BadRequestException, NotFoundException {
+    void createValidAccountSavesAndGeneratesId() throws BadRequestException {
         String accountNumber = uniqueAccountNumber();
         var newAccount = account(accountNumber);
 
-        var created = accountDao.create(newAccount);
+        var created = accountDao.createAccount(newAccount);
 
         assertNotNull(created);
         assertNotNull(created.id());
@@ -57,15 +57,15 @@ public abstract class AccountDaoTest {
 
     @Test
     void createNullAccountThrowsBadRequestException() {
-        assertThrows(BadRequestException.class, () -> accountDao.create(null));
+        assertThrows(BadRequestException.class, () -> accountDao.createAccount(null));
     }
 
     @Test
-    void createDuplicateAccountNumberThrowsIllegalArgumentException() throws BadRequestException, NotFoundException {
+    void createDuplicateAccountNumberThrowsIllegalArgumentException() throws BadRequestException {
         String duplicateNumber = uniqueAccountNumber();
-        accountDao.create(account(duplicateNumber));
+        accountDao.createAccount(account(duplicateNumber));
 
-        assertThrows(IllegalArgumentException.class, () -> accountDao.create(account(duplicateNumber)));
+        assertThrows(BadRequestException.class, () -> accountDao.createAccount(account(duplicateNumber)));
     }
 
     @Test
@@ -77,7 +77,7 @@ public abstract class AccountDaoTest {
                 new BigDecimal("250.50"),
                 Account.Status.PENDING
         );
-        var created = accountDao.create(toCreate);
+        var created = accountDao.createAccount(toCreate);
 
         var found = accountDao.findById(created.id());
 
@@ -99,7 +99,7 @@ public abstract class AccountDaoTest {
 
     @Test
     void changeBalancePositiveAndNegativeAmountsReturnsUpdatedAccount() throws BadRequestException, NotFoundException {
-        var created = accountDao.create(account(uniqueAccountNumber(), Account.Currency.EUR, new BigDecimal("100.00"), Account.Status.ACTIVE));
+        var created = accountDao.createAccount(account(uniqueAccountNumber(), Account.Currency.EUR, new BigDecimal("100.00"), Account.Status.ACTIVE));
 
         var afterCredit = accountDao.changeBalance(created.id(), new BigDecimal("50.00"));
         var afterDebit = accountDao.changeBalance(created.id(), new BigDecimal("-30.25"));
@@ -113,15 +113,15 @@ public abstract class AccountDaoTest {
     void changeBalanceMissingAccountThrowsNotFoundException() {
         Long nonExistentId = 999_999_999L;
 
-        assertThrows(NotFoundException.class, () -> accountDao.changeBalance(nonExistentId, new BigDecimal("10.00")));
+        assertThrows(NotFoundException.class, () -> accountDao.changeBalance(nonExistentId, new BigDecimal("50.00")));
     }
 
     @Test
     void enumMappingAllCurrenciesAndStatusesPersistAndReadAccurately() throws BadRequestException, NotFoundException {
-        var eurPending = accountDao.create(account(uniqueAccountNumber(), Account.Currency.EUR, BigDecimal.TEN, Account.Status.PENDING));
-        var usdFrozen = accountDao.create(account(uniqueAccountNumber(), Account.Currency.USD, BigDecimal.TEN, Account.Status.FROZEN));
-        var uahClosed = accountDao.create(account(uniqueAccountNumber(), Account.Currency.UAH, BigDecimal.TEN, Account.Status.CLOSED));
-        var eurActive = accountDao.create(account(uniqueAccountNumber(), Account.Currency.EUR, BigDecimal.TEN, Account.Status.ACTIVE));
+        var eurPending = accountDao.createAccount(account(uniqueAccountNumber(), Account.Currency.EUR, BigDecimal.TEN, Account.Status.PENDING));
+        var usdFrozen = accountDao.createAccount(account(uniqueAccountNumber(), Account.Currency.USD, BigDecimal.TEN, Account.Status.FROZEN));
+        var uahClosed = accountDao.createAccount(account(uniqueAccountNumber(), Account.Currency.UAH, BigDecimal.TEN, Account.Status.CLOSED));
+        var eurActive = accountDao.createAccount(account(uniqueAccountNumber(), Account.Currency.EUR, BigDecimal.TEN, Account.Status.ACTIVE));
 
         assertEquals(Account.Currency.EUR, accountDao.findById(eurPending.id()).currency());
         assertEquals(Account.Status.PENDING, accountDao.findById(eurPending.id()).status());
@@ -138,7 +138,7 @@ public abstract class AccountDaoTest {
 
     @Test
     void closeActiveAccountUpdatesStatusToClosed() throws BadRequestException, NotFoundException {
-        var activeAccount = accountDao.create(account(uniqueAccountNumber()));
+        var activeAccount = accountDao.createAccount(account(uniqueAccountNumber()));
 
         accountDao.close(activeAccount.id());
 
@@ -147,7 +147,7 @@ public abstract class AccountDaoTest {
 
     @Test
     void frozeActiveAccountUpdatesStatusToFrozen() throws BadRequestException, NotFoundException {
-        var activeAccount = accountDao.create(account(uniqueAccountNumber()));
+        var activeAccount = accountDao.createAccount(account(uniqueAccountNumber()));
 
         accountDao.froze(activeAccount.id());
 
@@ -156,7 +156,7 @@ public abstract class AccountDaoTest {
 
     @Test
     void activateFrozenAccountUpdatesStatusToActive() throws BadRequestException, NotFoundException {
-        var frozenAccount = accountDao.create(account(uniqueAccountNumber(), Account.Currency.EUR, BigDecimal.TEN, Account.Status.FROZEN));
+        var frozenAccount = accountDao.createAccount(account(uniqueAccountNumber(), Account.Currency.EUR, BigDecimal.TEN, Account.Status.FROZEN));
 
         Account activated = accountDao.activate(frozenAccount.id());
 
@@ -165,9 +165,9 @@ public abstract class AccountDaoTest {
     }
 
     @Test
-    void findAllMultipleAccountsExistContainsCreatedAccounts() throws BadRequestException, NotFoundException {
-        var first = accountDao.create(account(uniqueAccountNumber()));
-        var second = accountDao.create(account(uniqueAccountNumber()));
+    void findAllMultipleAccountsExistContainsCreatedAccounts() throws BadRequestException {
+        var first = accountDao.createAccount(account(uniqueAccountNumber()));
+        var second = accountDao.createAccount(account(uniqueAccountNumber()));
 
         List<Account> allAccounts = accountDao.findAll();
 
@@ -177,14 +177,14 @@ public abstract class AccountDaoTest {
     }
 
     @Test
-    void createMultipleAccountsForSameUserInDifferentCurrenciesSucceeds() throws BadRequestException, NotFoundException {
+    void createMultipleAccountsForSameUserInDifferentCurrenciesSucceeds() throws BadRequestException {
         var eurAccount = account(uniqueAccountNumber(), Account.Currency.EUR, new BigDecimal("100.00"), Account.Status.ACTIVE);
         var usdAccount = account(uniqueAccountNumber(), Account.Currency.USD, new BigDecimal("250.00"), Account.Status.ACTIVE);
         var uahAccount = account(uniqueAccountNumber(), Account.Currency.UAH, new BigDecimal("5000.00"), Account.Status.ACTIVE);
 
-        var createdEur = accountDao.create(eurAccount);
-        var createdUsd = accountDao.create(usdAccount);
-        var createdUah = accountDao.create(uahAccount);
+        var createdEur = accountDao.createAccount(eurAccount);
+        var createdUsd = accountDao.createAccount(usdAccount);
+        var createdUah = accountDao.createAccount(uahAccount);
 
         List<Account> userAccounts = accountDao.findAll().stream()
                 .filter(a -> a.userId().equals(testUserId))
@@ -194,5 +194,13 @@ public abstract class AccountDaoTest {
         assertTrue(userAccounts.stream().anyMatch(a -> a.id().equals(createdEur.id()) && a.currency() == Account.Currency.EUR));
         assertTrue(userAccounts.stream().anyMatch(a -> a.id().equals(createdUsd.id()) && a.currency() == Account.Currency.USD));
         assertTrue(userAccounts.stream().anyMatch(a -> a.id().equals(createdUah.id()) && a.currency() == Account.Currency.UAH));
+    }
+
+    @Test
+    void createAccountDuplicateAccountNumberThrowsBadRequestException() throws BadRequestException {
+        String sharedAccountNumber = uniqueAccountNumber();
+        accountDao.createAccount(account(sharedAccountNumber));
+
+        assertThrows(BadRequestException.class, () -> accountDao.createAccount(account(sharedAccountNumber)));
     }
 }

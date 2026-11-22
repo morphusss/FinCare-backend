@@ -1,6 +1,7 @@
 package com.fincarebackend.audits;
 
 import com.TestFactory;
+import com.fincarebackend.BadRequestException;
 import com.fincarebackend.users.PostgresUserDao;
 import com.fincarebackend.users.User;
 import org.junit.jupiter.api.AfterEach;
@@ -13,7 +14,7 @@ class PostgresAuditDaoTest extends AuditDaoTest {
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() throws BadRequestException {
         var postgres = TestFactory.INSTANCE.getPostgres();
 
         var dataSource = new PGSimpleDataSource();
@@ -26,7 +27,7 @@ class PostgresAuditDaoTest extends AuditDaoTest {
         this.auditDao = new PostgresAuditDao(this.jdbcTemplate);
 
         var userDao = new PostgresUserDao(this.jdbcTemplate);
-        User primaryUser = userDao.create(new User(
+        User primaryUser = userDao.createUser(new User(
                 null,
                 "audit-user1-" + TestFactory.uniqueSuffix() + "@test.fincare.local",
                 "Hash",
@@ -35,7 +36,7 @@ class PostgresAuditDaoTest extends AuditDaoTest {
                 User.Role.CUSTOMER,
                 User.Status.ACTIVE
         ));
-        User otherUser = userDao.create(new User(
+        User otherUser = userDao.createUser(new User(
                 null,
                 "audit-user2-" + TestFactory.uniqueSuffix() + "@test.fincare.local",
                 "Hash",

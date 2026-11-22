@@ -6,10 +6,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 import java.math.BigDecimal;
-import java.sql.Statement;
 import java.util.Collections;
 import java.util.List;
 
@@ -24,7 +22,7 @@ public class PostgresAccountDao implements AccountDao {
     }
 
     @Override
-    public Account create(Account account) throws BadRequestException, NotFoundException {
+    public Account createAccount(Account account) throws BadRequestException {
         if (account == null)
             throw new BadRequestException("Account cannot be null");
 
@@ -33,36 +31,31 @@ public class PostgresAccountDao implements AccountDao {
                 (user_id, account_number, currency, balance, status)
                 VALUES
                 (?, ?, ?, ?, ?)
+                RETURNING *
                 """;
 
-        var key = new GeneratedKeyHolder();
-
         try {
-        this.jdbcTemplate.update(conn -> {
-           var prepStatement = conn.prepareStatement(sqlQuery, Statement.RETURN_GENERATED_KEYS);
-           prepStatement.setLong(1, account.userId());
-           prepStatement.setString(2, account.accountNumber());
-           prepStatement.setString(3, String.valueOf(account.currency()));
-           prepStatement.setBigDecimal(4, account.balance());
-           prepStatement.setString(5, String.valueOf(account.status()));
-           return prepStatement;
-        }, key);
+            return this.jdbcTemplate.queryForObject(
+                    sqlQuery,
+                    rowMapper,
+                    account.userId(),
+                    account.accountNumber(),
+                    String.valueOf(account.currency()),
+                    account.balance(),
+                    String.valueOf(account.status())
+            );
         } catch (DuplicateKeyException e) {
-            throw new IllegalArgumentException("Account with this unique value already exists ", e);
+            throw new BadRequestException("Account with this account number " + account.accountNumber() + " already exists");
         }
-
-        Number id = (Number) key.getKeys().get("id");
-        Long accountId = id.longValue();
-        return this.findById(accountId);
     }
 
     @Override
-    public Account changeBalance(Long accountId, BigDecimal amount) throws BadRequestException, NotFoundException {
+    public Account changeBalance(Long accountId, BigDecimal amount) throws NotFoundException {
         var sqlQuery = """
                 UPDATE accounts
                 SET balance = balance + ?
                 WHERE id = ?
-                RETURNING id, user_id, account_number, currency, balance, status, created_at
+                RETURNING *
                 """;
 
         try {
@@ -74,15 +67,8 @@ public class PostgresAccountDao implements AccountDao {
 
     @Override
     public Account findById(Long accountId) throws NotFoundException {
-        var sqlQuery = """
-                SELECT id, user_id, account_number,
-                currency, balance, status, created_at
-                FROM accounts
-                WHERE id = ?
-                """;
-
         try {
-            return this.jdbcTemplate.queryForObject(sqlQuery, rowMapper, accountId);
+            return this.jdbcTemplate.queryForObject("SELECT * FROM accounts WHERE id = ?", rowMapper, accountId);
         } catch (IncorrectResultSizeDataAccessException e) {
             throw new NotFoundException("Account with id " + accountId + " not found");
         }
@@ -90,13 +76,7 @@ public class PostgresAccountDao implements AccountDao {
 
     @Override
     public List<Account> findAll() {
-        var sqlQuery = """
-                SELECT id, user_id, account_number,
-                currency, balance, status, created_at
-                FROM accounts
-                """;
-
-        return Collections.unmodifiableList(this.jdbcTemplate.query(sqlQuery, rowMapper));
+        return Collections.unmodifiableList(this.jdbcTemplate.query("SELECT * FROM accounts", rowMapper));
     }
 
     @Override
@@ -111,7 +91,12 @@ public class PostgresAccountDao implements AccountDao {
 
     @Override
     public Account activate(Long accountId) throws NotFoundException {
-        this.jdbcTemplate.update("UPDATE accounts SET status = 'ACTIVE' WHERE id = ?", accountId);
-        return this.findById(accountId);
+        try {
+            return this.jdbcTemplate.queryForObject("UPDATE accounts SET status = 'ACTIVE' WHERE id = ? RETURNING *",
+                    rowMapper,
+                    accountId);
+        } catch (IncorrectResultSizeDataAccessException e) {
+            throw new NotFoundException("Account with id " + accountId + " not found");
+        }
     }
 }

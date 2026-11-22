@@ -1,8 +1,8 @@
 package com.fincarebackend.users;
 
+import com.TestFactory;
 import com.fincarebackend.BadRequestException;
 import com.fincarebackend.NotFoundException;
-import com.TestFactory;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,7 +32,7 @@ public abstract class UserDaoTest {
         String email = uniqueEmail();
         var newUser = user(email);
 
-        var created = userDao.create(newUser);
+        var created = userDao.createUser(newUser);
 
         assertNotNull(created);
         assertNotNull(created.id());
@@ -53,7 +53,7 @@ public abstract class UserDaoTest {
                 User.Status.PENDING
         );
 
-        var created = userDao.create(toCreate);
+        var created = userDao.createUser(toCreate);
 
         var found = userDao.findById(created.id());
 
@@ -77,7 +77,7 @@ public abstract class UserDaoTest {
     @Test
     void findByEmailExistingUserReturnsMatchingUser() throws BadRequestException, NotFoundException {
         String email = uniqueEmail();
-        var created = userDao.create(user(email));
+        var created = userDao.createUser(user(email));
 
         var found = userDao.findByEmail(email);
 
@@ -97,7 +97,7 @@ public abstract class UserDaoTest {
     @Test
     void updateActiveUserPersistsUpdatedFields() throws BadRequestException, NotFoundException {
         String updatedEmail = uniqueEmail();
-        var created = userDao.create(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.ACTIVE));
+        var created = userDao.createUser(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.ACTIVE));
 
         var modified = new User(
                 created.id(),
@@ -110,7 +110,7 @@ public abstract class UserDaoTest {
                 created.createdAt()
         );
 
-        var updated = userDao.update(modified);
+        var updated = userDao.updateUser(modified);
         var reloaded = userDao.findById(created.id());
 
         assertEquals(created.id(), updated.id());
@@ -123,8 +123,8 @@ public abstract class UserDaoTest {
     }
 
     @Test
-    void updateNonActiveUserThrowsBadRequestException() throws BadRequestException, NotFoundException {
-        var pendingUser = userDao.create(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.PENDING));
+    void updateNonActiveUserThrowsBadRequestException() throws BadRequestException {
+        var pendingUser = userDao.createUser(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.PENDING));
         var attemptUpdate = new User(
                 pendingUser.id(),
                 pendingUser.email(),
@@ -136,22 +136,22 @@ public abstract class UserDaoTest {
                 pendingUser.createdAt()
         );
 
-        assertThrows(BadRequestException.class, () -> userDao.update(attemptUpdate));
+        assertThrows(BadRequestException.class, () -> userDao.updateUser(attemptUpdate));
     }
 
     @Test
-    void createDuplicateEmailThrowsBadRequestException() throws BadRequestException, NotFoundException {
+    void createDuplicateEmailThrowsBadRequestException() throws BadRequestException {
         String duplicateEmail = uniqueEmail();
-        userDao.create(user(duplicateEmail));
+        userDao.createUser(user(duplicateEmail));
 
-        assertThrows(BadRequestException.class, () -> userDao.create(user(duplicateEmail)));
+        assertThrows(BadRequestException.class, () -> userDao.createUser(user(duplicateEmail)));
     }
 
     @Test
     void enumMappingAllRolesAndStatusesPersistAndReadAccurately() throws BadRequestException, NotFoundException {
-        var adminPending = userDao.create(user(uniqueEmail(), User.Role.ADMIN, User.Status.PENDING));
-        var customerSuspended = userDao.create(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.SUSPENDED));
-        var customerActive = userDao.create(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.ACTIVE));
+        var adminPending = userDao.createUser(user(uniqueEmail(), User.Role.ADMIN, User.Status.PENDING));
+        var customerSuspended = userDao.createUser(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.SUSPENDED));
+        var customerActive = userDao.createUser(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.ACTIVE));
 
         assertEquals(User.Role.ADMIN, userDao.findById(adminPending.id()).role());
         assertEquals(User.Status.PENDING, userDao.findById(adminPending.id()).status());
@@ -165,7 +165,7 @@ public abstract class UserDaoTest {
 
     @Test
     void activatePendingUserUpdatesStatusToActive() throws BadRequestException, NotFoundException {
-        var pendingUser = userDao.create(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.PENDING));
+        var pendingUser = userDao.createUser(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.PENDING));
 
         var activated = userDao.activate(pendingUser.id());
 
@@ -174,9 +174,9 @@ public abstract class UserDaoTest {
     }
 
     @Test
-    void findAllMultipleUsersExistContainsCreatedUsersWithoutOrderAssumption() throws BadRequestException, NotFoundException {
-        var first = userDao.create(user(uniqueEmail()));
-        var second = userDao.create(user(uniqueEmail()));
+    void findAllMultipleUsersExistContainsCreatedUsersWithoutOrderAssumption() throws BadRequestException {
+        var first = userDao.createUser(user(uniqueEmail()));
+        var second = userDao.createUser(user(uniqueEmail()));
 
         List<User> allUsers = userDao.findAll();
 
@@ -187,11 +187,52 @@ public abstract class UserDaoTest {
 
     @Test
     void deactivateActiveUserUpdatesStatusToSuspended() throws BadRequestException, NotFoundException {
-        var activeUser = userDao.create(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.ACTIVE));
+        var activeUser = userDao.createUser(user(uniqueEmail(), User.Role.CUSTOMER, User.Status.ACTIVE));
 
         userDao.deactivate(activeUser.id());
 
-        User reloaded = userDao.findById(activeUser.id());
+        var reloaded = userDao.findById(activeUser.id());
         assertEquals(User.Status.SUSPENDED, reloaded.status());
+    }
+
+    @Test
+    void updateUserNullStatusThrowsBadRequestException() throws BadRequestException {
+        var created = userDao.createUser(user(uniqueEmail()));
+        var withNullStatus = new User(
+                created.id(),
+                created.email(),
+                created.passwordHash(),
+                created.firstName(),
+                created.lastName(),
+                created.role(),
+                null
+        );
+
+        assertThrows(BadRequestException.class, () -> userDao.updateUser(withNullStatus));
+    }
+
+    @Test
+    void updateUserSuspendedUserThrowsBadRequestException() throws BadRequestException {
+        var created = userDao.createUser(user(uniqueEmail()));
+        userDao.deactivate(created.id());
+        var updatedFields = new User(
+                created.id(),
+                created.email(),
+                created.passwordHash(),
+                "UpdatedName",
+                created.lastName(),
+                created.role(),
+                User.Status.ACTIVE
+        );
+
+        assertThrows(BadRequestException.class, () -> userDao.updateUser(updatedFields));
+    }
+
+    @Test
+    void createUserDuplicateEmailThrowsBadRequestException() throws BadRequestException {
+        String email = uniqueEmail();
+        userDao.createUser(user(email));
+
+        assertThrows(BadRequestException.class, () -> userDao.createUser(user(email)));
     }
 }
