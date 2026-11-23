@@ -5,10 +5,12 @@ import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
 import java.util.Collections;
 import java.util.List;
 
+@Repository
 public class PostgresUserDao implements UserDao {
 
     private final JdbcTemplate jdbcTemplate;
@@ -24,9 +26,8 @@ public class PostgresUserDao implements UserDao {
         if (user == null)
             throw new BadRequestException("User cannot be null");
 
-        if (isUserWithEmailAlreadyExist(user.email())) {
-            throw new BadRequestException("User with email already exists");
-        }
+        if (isThisEmailAlreadyExists(user.email(), -1L))
+            throw new BadRequestException("User with this email already exists");
 
         var sqlQuerry = """
                 INSERT INTO users
@@ -48,11 +49,6 @@ public class PostgresUserDao implements UserDao {
         );
     }
 
-    private boolean isUserWithEmailAlreadyExist(String email) {
-        Integer count = this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
-        return count != null && count > 0;
-    }
-
     @Override
     public User updateUser(User user) throws NotFoundException, BadRequestException {
         if (user == null)
@@ -65,6 +61,8 @@ public class PostgresUserDao implements UserDao {
                 !findById(user.id()).status().toString().equals("ACTIVE"))
             throw new BadRequestException("User must be active");
 
+        if (isThisEmailAlreadyExists(user.email(), user.id()))
+            throw new BadRequestException("User with this email already exists");
 
         var sqlQuery = """
                 UPDATE users
@@ -85,6 +83,15 @@ public class PostgresUserDao implements UserDao {
                 String.valueOf(user.status()),
                 user.id()
         );
+    }
+
+    private boolean isThisEmailAlreadyExists(String newEmail, Long userId) {
+        return Boolean.TRUE.equals(this.jdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(email) = LOWER(?) AND id <> ?)",
+                Boolean.class,
+                newEmail,
+                userId
+        ));
     }
 
     @Override
