@@ -10,9 +10,9 @@ public final class UserDto {
 
     public record RegisterRequest(
             String email,
+            String password,
             String firstName,
-            String lastName,
-            String password
+            String lastName
     ) {
         public RegisterRequest {
             if (firstName == null || firstName.isBlank())
