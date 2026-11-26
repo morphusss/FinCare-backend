@@ -5,7 +5,7 @@ import java.util.List;
 
 public final class UserDto {
 
-    public UserDto() {
+    private UserDto() {
     }
 
     public record RegisterRequest(
