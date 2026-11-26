@@ -14,7 +14,13 @@ public interface AccountDao {
 
     Account findById(Long accountId) throws NotFoundException;
 
+    Account findByAccountNumber(String accountNumber) throws NotFoundException;
+
+    List<Account> findByUserId(Long userId);
+
     List<Account> findAll();
+
+    boolean existsByAccountNumber(String accountNumber);
 
     void close(Long accountId);
 

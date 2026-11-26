@@ -6,11 +6,13 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 
+@Repository
 public class PostgresAccountDao implements AccountDao {
 
     private final JdbcTemplate jdbcTemplate;
@@ -75,8 +77,34 @@ public class PostgresAccountDao implements AccountDao {
     }
 
     @Override
+    public Account findByAccountNumber(String accountNumber) throws NotFoundException{
+        try {
+            return this.jdbcTemplate.queryForObject(
+                    "SELECT * FROM accounts WHERE account_number = ?",
+                    rowMapper,
+                    accountNumber);
+        } catch (IncorrectResultSizeDataAccessException e) {
+            throw new NotFoundException("Account with account number " + accountNumber + " not found");
+        }
+    }
+
+    @Override
+    public List<Account> findByUserId(Long userId) {
+        return Collections.unmodifiableList(this.jdbcTemplate.query("SELECT * FROM accounts WHERE user_id = ?", rowMapper, userId));
+    }
+
+    @Override
     public List<Account> findAll() {
         return Collections.unmodifiableList(this.jdbcTemplate.query("SELECT * FROM accounts", rowMapper));
+    }
+
+    @Override
+    public boolean existsByAccountNumber(String accountNumber) {
+        return Boolean.TRUE.equals(
+                this.jdbcTemplate.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM accounts WHERE account_number = ?)",
+                        Boolean.class,
+                        accountNumber));
     }
 
     @Override
