@@ -11,7 +11,6 @@ public final class TransferDto {
        Long senderAccountId,
        Long recipientAccountId,
        BigDecimal sourceAmount,
-       BigDecimal exchangeRate,
        String referenceMessage
     ) {
         public TransferRequest {
@@ -23,9 +22,6 @@ public final class TransferDto {
 
             if (sourceAmount == null || sourceAmount.equals(BigDecimal.ZERO))
                 throw new IllegalArgumentException("Valid source amount is required");
-
-            if (exchangeRate == null || exchangeRate.equals(BigDecimal.ZERO))
-                throw new IllegalArgumentException("Valid exchange rate is required");
         }
     }
 
