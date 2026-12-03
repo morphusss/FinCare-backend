@@ -11,8 +11,8 @@ import java.time.Instant;
 public record Transfer(
         Long id,
         Type type,
-        Long senderId,
-        Long recipientId,
+        Long senderAccountId,
+        Long recipientAccountId,
         BigDecimal sourceAmount,
         BigDecimal destinationAmount,
         BigDecimal exchangeRate,
@@ -22,10 +22,10 @@ public record Transfer(
         Instant createdAt
 ) {
 
-    public Transfer(Long id, Type type, Long senderId, Long recipientId, BigDecimal sourceAmount,
+    public Transfer(Long id, Type type, Long senderAccountId, Long recipientAccountId, BigDecimal sourceAmount,
                     BigDecimal destinationAmount, BigDecimal exchangeRate,
                     Status status, String referenceMessage) {
-        this(id, type, senderId, recipientId, sourceAmount, destinationAmount,
+        this(id, type, senderAccountId, recipientAccountId, sourceAmount, destinationAmount,
                 exchangeRate, status, null, referenceMessage, Instant.now());
     }
 

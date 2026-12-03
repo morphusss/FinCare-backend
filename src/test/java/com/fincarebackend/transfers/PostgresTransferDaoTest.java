@@ -70,24 +70,36 @@ class PostgresTransferDaoTest extends TransferDaoTest {
                 new BigDecimal("500.00"),
                 Account.Status.ACTIVE
         ));
+        Account third = accountDao.createAccount(new Account(
+                null,
+                recipientOwner.id(),
+                "SK-TRF-" + TestFactory.uniqueSuffix(),
+                Account.Currency.EUR,
+                new BigDecimal("250.00"),
+                Account.Status.ACTIVE
+        ));
 
         this.senderAccountId = sender.id();
         this.recipientAccountId = recipient.id();
+        this.thirdAccountId = third.id();
     }
 
     @AfterEach
     void tearDown() {
         this.jdbcTemplate.update(
-                "DELETE FROM transfers WHERE sender_account_id IN (?, ?) OR recipient_account_id IN (?, ?)",
+                "DELETE FROM transfers WHERE sender_account_id IN (?, ?, ?) OR recipient_account_id IN (?, ?, ?)",
                 this.senderAccountId,
                 this.recipientAccountId,
+                this.thirdAccountId,
                 this.senderAccountId,
-                this.recipientAccountId
+                this.recipientAccountId,
+                this.thirdAccountId
         );
         this.jdbcTemplate.update(
-                "DELETE FROM accounts WHERE id IN (?, ?)",
+                "DELETE FROM accounts WHERE id IN (?, ?, ?)",
                 this.senderAccountId,
-                this.recipientAccountId
+                this.recipientAccountId,
+                this.thirdAccountId
         );
         this.jdbcTemplate.update("DELETE FROM users WHERE email LIKE '%@test.fincare.local'");
     }
