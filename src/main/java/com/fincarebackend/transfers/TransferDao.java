@@ -15,7 +15,9 @@ public interface TransferDao {
 
     Transfer findById(Long transferId) throws NotFoundException;
 
-    List<Transfer> findBySenderAccountId(Long senderAccountId);
+    List<Transfer> findByAccountId(Long accountId);
 
-    List<Transfer> findByReceiverAccountId(Long receiverAccountId);
+    List<Transfer> findBetweenAccounts(Long firstAccountId, Long secondAccountId);
+
+    List<Transfer> findAll();
 }

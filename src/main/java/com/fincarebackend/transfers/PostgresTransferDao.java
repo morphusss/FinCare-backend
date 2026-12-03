@@ -5,10 +5,12 @@ import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
 import java.util.Collections;
 import java.util.List;
 
+@Repository
 public class PostgresTransferDao implements TransferDao {
 
     private final JdbcTemplate jdbcTemplate;
@@ -43,8 +45,8 @@ public class PostgresTransferDao implements TransferDao {
                 sqlQuery,
                 rowMapper,
                 String.valueOf(transfer.type()),
-                transfer.senderId(),
-                transfer.recipientId(),
+                transfer.senderAccountId(),
+                transfer.recipientAccountId(),
                 transfer.sourceAmount(),
                 transfer.destinationAmount(),
                 transfer.exchangeRate(),
@@ -105,18 +107,42 @@ public class PostgresTransferDao implements TransferDao {
     }
 
     @Override
-    public List<Transfer> findBySenderAccountId(Long senderAccountId) {
+    public List<Transfer> findByAccountId(Long accountId) {
+        var sqlQuery = """
+                SELECT * FROM transfers
+                WHERE sender_account_id = ? OR recipient_account_id = ?
+                ORDER BY created_at DESC, id DESC
+                """;
+
         return Collections.unmodifiableList(this.jdbcTemplate.query(
-                "SELECT * FROM transfers WHERE sender_account_id = ?",
+                sqlQuery,
                 rowMapper,
-                senderAccountId));
+                accountId,
+                accountId));
     }
 
     @Override
-    public List<Transfer> findByReceiverAccountId(Long receiverAccountId) {
+    public List<Transfer> findBetweenAccounts(Long firstAccountId, Long secondAccountId) {
+        var sqlQuery = """
+                SELECT * FROM transfers
+                WHERE (sender_account_id = ? AND recipient_account_id = ?)
+                   OR (sender_account_id = ? AND recipient_account_id = ?)
+                ORDER BY created_at ASC, id ASC
+                """;
+
         return Collections.unmodifiableList(this.jdbcTemplate.query(
-                "SELECT * FROM transfers WHERE recipient_account_id = ?",
+                sqlQuery,
                 rowMapper,
-                receiverAccountId));
+                firstAccountId,
+                secondAccountId,
+                secondAccountId,
+                firstAccountId));
+    }
+
+    @Override
+    public List<Transfer> findAll() {
+        return Collections.unmodifiableList(this.jdbcTemplate.query(
+                "SELECT * FROM transfers",
+                rowMapper));
     }
 }
