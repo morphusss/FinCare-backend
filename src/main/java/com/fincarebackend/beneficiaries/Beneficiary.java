@@ -14,6 +14,10 @@ public record Beneficiary(
         String nickname,
         Instant createdAt
 ) {
+    public Beneficiary withNickname(String newNickname) {
+        return new Beneficiary(id, userId, recipientId, newNickname, createdAt);
+    }
+
 
     public Beneficiary(Long id, Long userId, Long recipientId, String nickname) {
         this(id, userId, recipientId, nickname, Instant.now());
