@@ -4,6 +4,9 @@ import com.fincarebackend.BadRequestException;
 import com.fincarebackend.InvalidCredentialsException;
 import com.fincarebackend.NotFoundException;
 import com.fincarebackend.UserNotFoundException;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -27,6 +30,9 @@ class UserServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private AuditService auditService;
 
     @InjectMocks
     private UserService userService;
@@ -59,6 +65,7 @@ class UserServiceTest {
         assertEquals(1L, response.id());
         assertEquals("john@example.com", response.email());
         assertEquals("PENDING", response.status());
+        verify(auditService).log(1L, AuditAction.USER_REGISTERED, AuditEntityType.USER, 1L, "User registered");
     }
 
     @Test
@@ -68,7 +75,7 @@ class UserServiceTest {
     }
 
     @Test
-    void authenticate_activeUserWithValidCredentials_returnsUserResponse() throws NotFoundException, InvalidCredentialsException {
+    void authenticate_activeUserWithValidCredentials_returnsUserResponse() throws NotFoundException, InvalidCredentialsException, BadRequestException {
         var request = new UserDto.LoginRequest("john@example.com", "secret123");
         var user = buildUser(1L, "john@example.com", "hashed_secret", User.Role.CUSTOMER, User.Status.ACTIVE);
 
@@ -80,6 +87,7 @@ class UserServiceTest {
         assertEquals(1L, response.id());
         assertEquals("john@example.com", response.email());
         assertEquals("ACTIVE", response.status());
+        verify(auditService).log(1L, AuditAction.USER_LOGIN, AuditEntityType.USER, 1L, "User logged in");
     }
 
     @Test
@@ -147,6 +155,7 @@ class UserServiceTest {
         assertEquals("Jane", updated.firstName());
         assertEquals("Doe", updated.lastName());
         assertEquals("Jane", response.firstName());
+        verify(auditService).log(1L, AuditAction.USER_UPDATED, AuditEntityType.USER, 1L, "User profile updated");
     }
 
     @Test
@@ -163,6 +172,7 @@ class UserServiceTest {
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userDao).updateUser(captor.capture());
         assertEquals("old_hash", captor.getValue().passwordHash());
+        verify(auditService).log(1L, AuditAction.USER_UPDATED, AuditEntityType.USER, 1L, "User profile updated");
     }
 
     @Test
@@ -211,6 +221,7 @@ class UserServiceTest {
 
         assertEquals("ACTIVE", response.status());
         verify(userDao).activate(1L);
+        verify(auditService).log(1L, AuditAction.USER_ACTIVATED, AuditEntityType.USER, 1L, "User activated");
     }
 
     @Test
@@ -233,6 +244,7 @@ class UserServiceTest {
 
         assertEquals("SUSPENDED", response.status());
         verify(userDao).deactivate(1L);
+        verify(auditService).log(1L, AuditAction.USER_DEACTIVATED, AuditEntityType.USER, 1L, "User deactivated");
     }
 
     @Test

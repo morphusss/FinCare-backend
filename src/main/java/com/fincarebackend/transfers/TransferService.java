@@ -6,6 +6,9 @@ import com.fincarebackend.UserNotFoundException;
 import com.fincarebackend.WrongBalanceException;
 import com.fincarebackend.accounts.Account;
 import com.fincarebackend.accounts.AccountDao;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
 import com.fincarebackend.transfers.exchange.ExchangeRateService;
 import com.fincarebackend.users.User;
 import com.fincarebackend.users.UserService;
@@ -28,11 +31,14 @@ public class TransferService {
 
     private final ExchangeRateService exchangeRateService;
 
-    public TransferService(TransferDao transferDao, AccountDao accountDao, UserService userService, ExchangeRateService exchangeRateService) {
+    private final AuditService auditService;
+
+    public TransferService(TransferDao transferDao, AccountDao accountDao, UserService userService, ExchangeRateService exchangeRateService, AuditService auditService) {
         this.transferDao = transferDao;
         this.accountDao = accountDao;
         this.userService = userService;
         this.exchangeRateService = exchangeRateService;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -89,6 +95,8 @@ public class TransferService {
         );
 
         var saved = transferDao.createTransfer(transfer);
+        auditService.log(userId, AuditAction.TRANSFER_COMPLETED, AuditEntityType.TRANSFER, saved.id(),
+                "Transferred " + sourceAmount + " " + senderAccount.currency() + " to account " + recipientAccount.id());
         return toTransferResponse(saved);
     }
 
@@ -127,6 +135,8 @@ public class TransferService {
         );
 
         var saved = transferDao.createTransfer(transfer);
+        auditService.log(userId, AuditAction.DEPOSIT_COMPLETED, AuditEntityType.TRANSFER,
+                saved.id(), "Deposited " + amount + " " + recipientAccount.currency());
         return toTransferResponse(saved);
     }
 

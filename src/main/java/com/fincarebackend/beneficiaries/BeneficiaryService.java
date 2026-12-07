@@ -5,6 +5,9 @@ import com.fincarebackend.NotFoundException;
 import com.fincarebackend.UserNotFoundException;
 import com.fincarebackend.accounts.Account;
 import com.fincarebackend.accounts.AccountDao;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
 import com.fincarebackend.users.User;
 import com.fincarebackend.users.UserService;
 import org.springframework.stereotype.Service;
@@ -20,10 +23,13 @@ public class BeneficiaryService {
 
     private final AccountDao accountDao;
 
-    public BeneficiaryService(BeneficiaryDao beneficiaryDao, UserService userService, AccountDao accountDao) {
+    private final AuditService auditService;
+
+    public BeneficiaryService(BeneficiaryDao beneficiaryDao, UserService userService, AccountDao accountDao, AuditService auditService) {
         this.beneficiaryDao = beneficiaryDao;
         this.userService = userService;
         this.accountDao = accountDao;
+        this.auditService = auditService;
     }
 
     public BeneficiaryDto.BeneficiaryResponse addBeneficiary(
@@ -61,6 +67,8 @@ public class BeneficiaryService {
         );
 
         var saved = beneficiaryDao.createBeneficiary(beneficiary);
+        auditService.log(userId, AuditAction.BENEFICIARY_ADDED, AuditEntityType.BENEFICIARY,
+                saved.id(), "Added beneficiary " + saved.nickname());
         return toBeneficiaryResponse(saved, targetAccount);
     }
 
@@ -100,6 +108,8 @@ public class BeneficiaryService {
         );
 
         var updated = beneficiaryDao.updateBeneficiaryNickname(toUpdate);
+        auditService.log(userId, AuditAction.BENEFICIARY_UPDATED, AuditEntityType.BENEFICIARY,
+                updated.id(), "Updated beneficiary nickname to " + updated.nickname());
         return toBeneficiaryResponse(updated);
     }
 
@@ -108,6 +118,8 @@ public class BeneficiaryService {
         userService.getUserById(userId);
         var existing = findOwnedBeneficiary(beneficiaryId, userId);
         beneficiaryDao.delete(existing.id());
+        auditService.log(userId, AuditAction.BENEFICIARY_DELETED, AuditEntityType.BENEFICIARY,
+                existing.id(), "Deleted beneficiary " + existing.nickname());
     }
 
     private Beneficiary findOwnedBeneficiary(Long beneficiaryId, Long userId)

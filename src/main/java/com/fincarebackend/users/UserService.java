@@ -4,6 +4,10 @@ import com.fincarebackend.BadRequestException;
 import com.fincarebackend.InvalidCredentialsException;
 import com.fincarebackend.NotFoundException;
 import com.fincarebackend.UserNotFoundException;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -17,9 +21,12 @@ public class UserService {
 
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserDao userDao, PasswordEncoder passwordEncoder) {
+    private final AuditService auditService;
+
+    public UserService(UserDao userDao, PasswordEncoder passwordEncoder, @Lazy AuditService auditService) {
         this.userDao = userDao;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     public UserDto.UserResponse register(UserDto.RegisterRequest request) throws BadRequestException {
@@ -37,10 +44,12 @@ public class UserService {
         );
 
         var saved = userDao.createUser(newUser);
+        auditService.log(saved.id(), AuditAction.USER_REGISTERED,
+                AuditEntityType.USER, saved.id(), "User registered");
         return toUserResponse(saved);
     }
 
-    public UserDto.UserResponse authenticate(UserDto.LoginRequest request) throws InvalidCredentialsException {
+    public UserDto.UserResponse authenticate(UserDto.LoginRequest request) throws InvalidCredentialsException, BadRequestException {
         if (request == null)
             throw new InvalidCredentialsException("Login request cannot be null");
 
@@ -63,6 +72,8 @@ public class UserService {
         if (user.status() != User.Status.ACTIVE)
             throw new InvalidCredentialsException("User account is blocked");
 
+        auditService.log(user.id(), AuditAction.USER_LOGIN,
+                AuditEntityType.USER, user.id(), "User logged in");
         return toUserResponse(user);
     }
 
@@ -113,6 +124,8 @@ public class UserService {
             throw new UserNotFoundException("User with id " + userId + " not found");
         }
 
+        auditService.log(userId, AuditAction.USER_UPDATED, AuditEntityType.USER,
+                newUpdatedUser.id(), "User profile updated");
         return toUserResponse(newUpdatedUser);
     }
 
@@ -149,6 +162,8 @@ public class UserService {
             throw new BadRequestException("Active user cannot be approved");
 
         var updated = userDao.activate(userId);
+        auditService.log(userId, AuditAction.USER_ACTIVATED,
+                AuditEntityType.USER, updated.id(), "User activated");
         return toAdminUserResponse(updated);
     }
 
@@ -159,7 +174,9 @@ public class UserService {
             throw new BadRequestException("Suspended users cannot be deactivated again");
 
         userDao.deactivate(userId);
-        return toAdminUserResponse(rawFindById(userId));
+        var updated = rawFindById(userId);
+        auditService.log(userId, AuditAction.USER_DEACTIVATED, AuditEntityType.USER, updated.id(), "User deactivated");
+        return toAdminUserResponse(updated);
     }
 
     private User rawFindById(Long userId) throws UserNotFoundException {

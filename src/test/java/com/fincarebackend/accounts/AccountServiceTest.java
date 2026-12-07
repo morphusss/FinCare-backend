@@ -1,6 +1,9 @@
 package com.fincarebackend.accounts;
 
 import com.fincarebackend.*;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
 import com.fincarebackend.users.UserDto;
 import com.fincarebackend.users.UserService;
 import org.junit.jupiter.api.Test;
@@ -27,6 +30,9 @@ class AccountServiceTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private AuditService auditService;
 
     @InjectMocks
     private AccountService accountService;
@@ -71,6 +77,7 @@ class AccountServiceTest {
         assertEquals(1L, response.userId());
         assertEquals("EUR", response.currency());
         assertEquals(new BigDecimal("0.00"), response.balance());
+        verify(auditService).log(1L, AuditAction.ACCOUNT_CREATED, AuditEntityType.ACCOUNT, 10L, "Created EUR account");
     }
 
     @Test
@@ -100,6 +107,7 @@ class AccountServiceTest {
 
         assertEquals("FC1207771234567812345678", response.accountNumber());
         verify(accountDao).activate(10L);
+        verify(auditService).log(1L, AuditAction.ACCOUNT_ACTIVATED, AuditEntityType.ACCOUNT, 10L, "Account activated");
     }
 
     @Test
@@ -128,6 +136,7 @@ class AccountServiceTest {
         AccountDto.AccountResponse response = accountService.closeAccount(10L, 1L);
 
         verify(accountDao).close(10L);
+        verify(auditService).log(1L, AuditAction.ACCOUNT_CLOSED, AuditEntityType.ACCOUNT, 10L, "Account closed");
         assertEquals("FC1207771234567812345678", response.accountNumber());
     }
 
@@ -163,6 +172,7 @@ class AccountServiceTest {
         AccountDto.AdminAccountResponse response = accountService.freezeAccount(10L);
 
         verify(accountDao).froze(10L);
+        verify(auditService).log(1L, AuditAction.ACCOUNT_FROZEN, AuditEntityType.ACCOUNT, 10L, "Account frozen");
         assertEquals("FROZEN", response.status());
     }
 

@@ -5,6 +5,9 @@ import com.fincarebackend.NotFoundException;
 import com.fincarebackend.WrongBalanceException;
 import com.fincarebackend.accounts.Account;
 import com.fincarebackend.accounts.AccountDao;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
 import com.fincarebackend.transfers.exchange.ExchangeRateService;
 import com.fincarebackend.users.UserDto;
 import com.fincarebackend.users.UserService;
@@ -37,6 +40,9 @@ class TransferServiceTest {
 
     @Mock
     private ExchangeRateService exchangeRateService;
+
+    @Mock
+    private AuditService auditService;
 
     @InjectMocks
     private TransferService transferService;
@@ -97,6 +103,8 @@ class TransferServiceTest {
         assertEquals("TRANSFER", response.type());
         assertEquals("COMPLETED", response.status());
         assertEquals("Rent", response.referenceMessage());
+        verify(auditService).log(1L, AuditAction.TRANSFER_COMPLETED, AuditEntityType.TRANSFER, 99L,
+                "Transferred 100.00 EUR to account 20");
     }
 
     @Test
@@ -220,6 +228,8 @@ class TransferServiceTest {
         assertEquals(10L, response.recipientAccountId());
         assertEquals(new BigDecimal("125.50"), response.destinationAmount());
         assertEquals("COMPLETED", response.status());
+        verify(auditService).log(1L, AuditAction.DEPOSIT_COMPLETED, AuditEntityType.TRANSFER, 55L,
+                "Deposited 125.50 EUR");
     }
 
     @Test

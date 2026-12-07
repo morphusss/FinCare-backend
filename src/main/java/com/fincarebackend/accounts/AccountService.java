@@ -1,6 +1,9 @@
 package com.fincarebackend.accounts;
 
 import com.fincarebackend.*;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
 import com.fincarebackend.users.User;
 import com.fincarebackend.users.UserDto;
 import com.fincarebackend.users.UserService;
@@ -18,13 +21,16 @@ public class AccountService {
 
     private final UserService userService;
 
+    private final AuditService auditService;
+
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String COUNTRY_CODE = "FC";
     private static final String BANK_CODE = "0777";
 
-    public AccountService(AccountDao accountDao, UserService userService) {
+    public AccountService(AccountDao accountDao, UserService userService, AuditService auditService) {
         this.accountDao = accountDao;
         this.userService = userService;
+        this.auditService = auditService;
     }
 
     public AccountDto.AccountResponse createAccount(AccountDto.CreateAccountRequest request, Long userId)
@@ -47,6 +53,8 @@ public class AccountService {
         );
 
         var saved = accountDao.createAccount(newAccount);
+        auditService.log(userId, AuditAction.ACCOUNT_CREATED, AuditEntityType.ACCOUNT,
+                saved.id(), "Created " + saved.currency() + " account");
         return toAccountResponse(saved);
     }
 
@@ -76,6 +84,8 @@ public class AccountService {
             throw new BadRequestException("Account cannot be closed");
 
         var updated = accountDao.activate(account.id());
+        auditService.log(updated.userId(), AuditAction.ACCOUNT_ACTIVATED,
+                AuditEntityType.ACCOUNT, updated.id(), "Account activated");
         return toAccountResponse(updated);
     }
 
@@ -88,6 +98,8 @@ public class AccountService {
             throw new WrongBalanceException("Account balance must be zero to close the account");
 
         accountDao.close(accountId);
+        auditService.log(userId, AuditAction.ACCOUNT_CLOSED, AuditEntityType.ACCOUNT,
+                accountId, "Account closed");
         return this.getAccountById(accountId, userId);
     }
 
@@ -98,7 +110,10 @@ public class AccountService {
             throw new BadRequestException("Account must be active");
 
         accountDao.froze(accountId);
-        return toAdminAccountResponse(rawFindById(account.id()));
+        var frozen = rawFindById(account.id());
+        auditService.log(frozen.userId(), AuditAction.ACCOUNT_FROZEN,
+                AuditEntityType.ACCOUNT, frozen.id(), "Account frozen");
+        return toAdminAccountResponse(frozen);
     }
 
     public List<AccountDto.AccountResponse> getUserAccounts(Long userId) throws UserNotFoundException {

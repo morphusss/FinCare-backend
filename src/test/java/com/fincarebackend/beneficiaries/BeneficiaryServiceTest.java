@@ -5,6 +5,9 @@ import com.fincarebackend.NotFoundException;
 import com.fincarebackend.UserNotFoundException;
 import com.fincarebackend.accounts.Account;
 import com.fincarebackend.accounts.AccountDao;
+import com.fincarebackend.audits.AuditAction;
+import com.fincarebackend.audits.AuditEntityType;
+import com.fincarebackend.audits.AuditService;
 import com.fincarebackend.users.UserDto;
 import com.fincarebackend.users.UserService;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,9 @@ class BeneficiaryServiceTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private AuditService auditService;
 
     @InjectMocks
     private BeneficiaryService beneficiaryService;
@@ -87,6 +93,7 @@ class BeneficiaryServiceTest {
         assertEquals(20L, response.targetAccountId());
         assertEquals("Alex", response.nickname());
         assertEquals("EUR", response.currency());
+        verify(auditService).log(1L, AuditAction.BENEFICIARY_ADDED, AuditEntityType.BENEFICIARY, 50L, "Added beneficiary Alex");
     }
 
     @Test
@@ -233,6 +240,7 @@ class BeneficiaryServiceTest {
         assertEquals(1L, captor.getValue().id());
         assertEquals("New Nickname", captor.getValue().nickname());
         assertEquals("New Nickname", response.nickname());
+        verify(auditService).log(1L, AuditAction.BENEFICIARY_UPDATED, AuditEntityType.BENEFICIARY, 1L, "Updated beneficiary nickname to New Nickname");
     }
 
     @Test
@@ -263,6 +271,7 @@ class BeneficiaryServiceTest {
         beneficiaryService.deleteBeneficiary(1L, 1L);
 
         verify(beneficiaryDao).delete(1L);
+        verify(auditService).log(1L, AuditAction.BENEFICIARY_DELETED, AuditEntityType.BENEFICIARY, 1L, "Deleted beneficiary Alex");
     }
 
     @Test
