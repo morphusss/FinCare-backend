@@ -5,10 +5,12 @@ import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
 import java.util.Collections;
 import java.util.List;
 
+@Repository
 public class PostgresAuditDao implements AuditDao {
 
     private final JdbcTemplate jdbcTemplate;
