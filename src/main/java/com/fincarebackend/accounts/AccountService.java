@@ -8,6 +8,7 @@ import com.fincarebackend.users.User;
 import com.fincarebackend.users.UserDto;
 import com.fincarebackend.users.UserService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -33,6 +34,7 @@ public class AccountService {
         this.auditService = auditService;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public AccountDto.AccountResponse createAccount(AccountDto.CreateAccountRequest request, Long userId)
             throws BadRequestException, UserNotFoundException {
         if (request == null)
@@ -71,6 +73,7 @@ public class AccountService {
         return accountNumber;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public AccountDto.AccountResponse activateAccount(Long accountId) throws NotFoundException, BadRequestException {
         if (accountId == null)
             throw new BadRequestException("Account id is required");
@@ -89,6 +92,7 @@ public class AccountService {
         return toAccountResponse(updated);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public AccountDto.AccountResponse closeAccount(Long accountId, Long userId)
             throws UserNotFoundException, AccountNotFoundException, BadRequestException {
         userService.getUserById(userId);
@@ -103,6 +107,7 @@ public class AccountService {
         return this.getAccountById(accountId, userId);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public AccountDto.AdminAccountResponse freezeAccount(Long accountId) throws AccountNotFoundException, BadRequestException {
         var account = rawFindById(accountId);
 

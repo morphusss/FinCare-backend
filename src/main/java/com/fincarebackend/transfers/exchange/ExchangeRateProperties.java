@@ -9,7 +9,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 @Component
-@ConfigurationProperties(prefix = "fincare-exchange-rate")
+@ConfigurationProperties(prefix = "fincare.exchange-rates")
 public class ExchangeRateProperties {
 
     private Map<Account.Currency, BigDecimal> rates = new EnumMap<>(Account.Currency.class);

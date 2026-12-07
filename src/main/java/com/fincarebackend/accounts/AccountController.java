@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("api/accounts")
+@RequestMapping("/api/accounts")
 public class AccountController {
 
     private final AccountService accountService;
@@ -39,7 +39,7 @@ public class AccountController {
             Authentication authentication,
             @PathVariable Long accountId) throws Exception {
         Long userId = Long.parseLong(authentication.getName());
-        return ResponseEntity.ok(accountService.getAccountById(userId, accountId));
+        return ResponseEntity.ok(accountService.getAccountById(accountId, userId));
     }
 
     @PatchMapping("/{accountId}/close")
@@ -47,7 +47,7 @@ public class AccountController {
             Authentication authentication,
             @PathVariable Long accountId) throws Exception {
         Long userId = Long.parseLong(authentication.getName());
-        return ResponseEntity.ok(accountService.closeAccount(userId, accountId));
+        return ResponseEntity.ok(accountService.closeAccount(accountId, userId));
     }
 
     @PatchMapping("/{accountId}/activate")

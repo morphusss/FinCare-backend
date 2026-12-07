@@ -41,7 +41,7 @@ public class TransferService {
         this.auditService = auditService;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public TransferDto.TransferResponse transfer(TransferDto.TransferRequest request, Long userId)
             throws BadRequestException, UserNotFoundException, NotFoundException {
         if (request == null)
@@ -79,8 +79,8 @@ public class TransferService {
                 recipientAccount.currency());
         var destinationAmount = conversion.destinationAmount();
 
-        accountDao.changeBalance(senderAccount.id(), senderAccount.balance().subtract(sourceAmount));
-        accountDao.changeBalance(recipientAccount.id(), recipientAccount.balance().add(destinationAmount));
+        accountDao.changeBalance(senderAccount.id(), sourceAmount.negate());
+        accountDao.changeBalance(recipientAccount.id(), destinationAmount);
 
         var transfer = new Transfer(
                 null,
@@ -100,7 +100,7 @@ public class TransferService {
         return toTransferResponse(saved);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public TransferDto.TransferResponse deposit(TransferDto.DepositRequest request, Long userId, Long adminAccountId)
             throws BadRequestException, NotFoundException, UserNotFoundException {
         if (request == null)
@@ -120,7 +120,7 @@ public class TransferService {
             throw new BadRequestException("Valid deposit amount is required");
         }
 
-        accountDao.changeBalance(recipientAccount.id(), recipientAccount.balance().add(amount));
+        accountDao.changeBalance(recipientAccount.id(), amount);
 
         var transfer = new Transfer(
                 null,

@@ -51,6 +51,6 @@ public class TransferController {
             @PathVariable Long accountId,
             @PathVariable Long counterpartyAccountId) throws Exception {
         Long userId = Long.parseLong(authentication.getName());
-        return ResponseEntity.ok(transferService.getTransfersBetweenAccounts(userId, accountId, counterpartyAccountId));
+        return ResponseEntity.ok(transferService.getTransfersBetweenAccounts(accountId, counterpartyAccountId, userId));
     }
 }

@@ -27,7 +27,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             BadRequestException.class,
-            WrongBalanceException.class
+            WrongBalanceException.class,
+            IllegalArgumentException.class
     })
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());

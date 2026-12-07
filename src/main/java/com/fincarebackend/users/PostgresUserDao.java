@@ -29,7 +29,7 @@ public class PostgresUserDao implements UserDao {
         if (isThisEmailAlreadyExists(user.email(), -1L))
             throw new BadRequestException("User with this email already exists");
 
-        var sqlQuerry = """
+        var sqlQuery = """
                 INSERT INTO users
                 (email, password_hash, first_name, last_name, role, status)
                 VALUES
@@ -38,7 +38,7 @@ public class PostgresUserDao implements UserDao {
                 """;
 
         return this.jdbcTemplate.queryForObject(
-                sqlQuerry,
+                sqlQuery,
                 rowMapper,
                 user.email(),
                 user.passwordHash(),
@@ -57,8 +57,8 @@ public class PostgresUserDao implements UserDao {
         if (user.id() == null || user.id().equals(0L))
             throw new BadRequestException("User must have id");
 
-        if (user.status() == null || !user.status().toString().equals("ACTIVE") ||
-                !findById(user.id()).status().toString().equals("ACTIVE"))
+        if (user.status() != User.Status.ACTIVE ||
+                findById(user.id()).status() != User.Status.ACTIVE)
             throw new BadRequestException("User must be active");
 
         if (isThisEmailAlreadyExists(user.email(), user.id()))

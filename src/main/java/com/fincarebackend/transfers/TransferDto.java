@@ -20,7 +20,7 @@ public final class TransferDto {
             if (recipientAccountId == null || recipientAccountId.equals(0L))
                 throw new IllegalArgumentException("Valid recipient account ID is required");
 
-            if (sourceAmount == null || sourceAmount.equals(BigDecimal.ZERO))
+            if (sourceAmount == null || sourceAmount.compareTo(BigDecimal.ZERO) <= 0)
                 throw new IllegalArgumentException("Valid source amount is required");
         }
     }
@@ -33,7 +33,7 @@ public final class TransferDto {
             if (recipientAccountId == null || recipientAccountId.equals(0L))
                 throw new IllegalArgumentException("Valid recipient account ID is required");
 
-            if (amount == null || amount.equals(BigDecimal.ZERO))
+            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0)
                 throw new IllegalArgumentException("Valid amount is required");
         }
     }

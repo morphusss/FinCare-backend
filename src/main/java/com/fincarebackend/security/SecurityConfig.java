@@ -29,8 +29,11 @@ import java.nio.charset.StandardCharsets;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Value("${jwt.secret}")
-    private String secret;
+    private final String secret;
+
+    public SecurityConfig(@Value("${jwt.secret}") String secret) {
+        this.secret = secret;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {

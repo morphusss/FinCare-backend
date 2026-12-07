@@ -47,7 +47,7 @@ public class BeneficiaryController {
             Authentication authentication,
             @PathVariable Long beneficiaryId) throws Exception {
         Long userId = Long.parseLong(authentication.getName());
-        beneficiaryService.deleteBeneficiary(userId, beneficiaryId);
+        beneficiaryService.deleteBeneficiary(beneficiaryId, userId);
         return ResponseEntity.noContent().build();
     }
 }

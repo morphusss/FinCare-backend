@@ -18,8 +18,6 @@ public class AuthController {
         this.jwtService = jwtService;
     }
 
-    public record AuthResponse(String token, UserDto.UserResponse user) {}
-
     @PostMapping("/register")
     public ResponseEntity<UserDto.UserResponse> register(@Valid @RequestBody UserDto.RegisterRequest request) throws Exception {
         UserDto.UserResponse created = userService.register(request);
@@ -27,9 +25,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody UserDto.LoginRequest request) throws Exception {
+    public ResponseEntity<UserDto.AuthResponse> login(@Valid @RequestBody UserDto.LoginRequest request) throws Exception {
         UserDto.UserResponse user = userService.authenticate(request);
         String token = jwtService.generateToken(user);
-        return ResponseEntity.ok(new AuthResponse(token, user));
+        return ResponseEntity.ok(new UserDto.AuthResponse(token, user));
     }
 }

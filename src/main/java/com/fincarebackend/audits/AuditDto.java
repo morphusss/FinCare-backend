@@ -2,7 +2,7 @@ package com.fincarebackend.audits;
 
 import java.time.Instant;
 
-public class AuditDto {
+public final class AuditDto {
 
     private AuditDto() {
     }

@@ -10,6 +10,7 @@ import com.fincarebackend.audits.AuditService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -29,6 +30,7 @@ public class UserService {
         this.auditService = auditService;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public UserDto.UserResponse register(UserDto.RegisterRequest request) throws BadRequestException {
         if (request == null)
             throw new BadRequestException("Registration request cannot be null");
@@ -77,6 +79,7 @@ public class UserService {
         return toUserResponse(user);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public UserDto.UserResponse updateUser(UserDto.UpdateRequest request, Long userId) throws BadRequestException, UserNotFoundException {
         if (request == null)
             throw new BadRequestException("Update request cannot be null");
@@ -129,6 +132,7 @@ public class UserService {
         return toUserResponse(newUpdatedUser);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public UserDto.AdminUserResponse updateRole(Long userId, User.Role role) throws BadRequestException, UserNotFoundException {
         if (role == null)
             throw new BadRequestException("Role cannot be null");
@@ -155,6 +159,7 @@ public class UserService {
         return toAdminUserResponse(newUpdatedUser);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public UserDto.AdminUserResponse activateUser(Long userId) throws UserNotFoundException, NotFoundException, BadRequestException {
         var user = rawFindById(userId);
 
@@ -167,6 +172,7 @@ public class UserService {
         return toAdminUserResponse(updated);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public UserDto.AdminUserResponse deactivateUser(Long userId) throws UserNotFoundException, BadRequestException {
         var user = rawFindById(userId);
 

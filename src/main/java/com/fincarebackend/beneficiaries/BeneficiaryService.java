@@ -11,6 +11,7 @@ import com.fincarebackend.audits.AuditService;
 import com.fincarebackend.users.User;
 import com.fincarebackend.users.UserService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -32,6 +33,7 @@ public class BeneficiaryService {
         this.auditService = auditService;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public BeneficiaryDto.BeneficiaryResponse addBeneficiary(
             BeneficiaryDto.CreateBeneficiaryRequest request, Long userId)
             throws BadRequestException, UserNotFoundException, NotFoundException {
@@ -87,6 +89,7 @@ public class BeneficiaryService {
         return toBeneficiaryResponse(beneficiary);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public BeneficiaryDto.BeneficiaryResponse updateBeneficiary(
             Long beneficiaryId,
             BeneficiaryDto.UpdateBeneficiaryRequest request,
@@ -113,6 +116,7 @@ public class BeneficiaryService {
         return toBeneficiaryResponse(updated);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public void deleteBeneficiary(Long beneficiaryId, Long userId)
             throws NotFoundException, BadRequestException, UserNotFoundException {
         userService.getUserById(userId);

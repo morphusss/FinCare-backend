@@ -29,7 +29,7 @@ public class PostgresBeneficiaryDao implements BeneficiaryDao {
         if (isBeneficiaryAlreadyExists(beneficiary.userId(), beneficiary.recipientId()))
             throw new BadRequestException("Beneficiary already exists");
 
-        var sqlQuerry = """
+        var sqlQuery = """
                 INSERT INTO beneficiaries
                 (user_id, recipient_account_id, nickname)
                 VALUES
@@ -38,7 +38,7 @@ public class PostgresBeneficiaryDao implements BeneficiaryDao {
                 """;
 
         return this.jdbcTemplate.queryForObject(
-                sqlQuerry,
+                sqlQuery,
                 rowMapper,
                 beneficiary.userId(),
                 beneficiary.recipientId(),
@@ -112,7 +112,7 @@ public class PostgresBeneficiaryDao implements BeneficiaryDao {
             SELECT EXISTS(
                 SELECT 1
                 FROM beneficiaries
-                WHERE user_id = ? AND beneficiary_account_id = ?
+                WHERE user_id = ? AND recipient_account_id = ?
             )
             """;
 

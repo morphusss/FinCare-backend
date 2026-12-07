@@ -88,8 +88,8 @@ class TransferServiceTest {
 
         TransferDto.TransferResponse response = transferService.transfer(request, 1L);
 
-        verify(accountDao).changeBalance(10L, new BigDecimal("150.00"));
-        verify(accountDao).changeBalance(20L, new BigDecimal("158.00"));
+        verify(accountDao).changeBalance(10L, new BigDecimal("-100.00"));
+        verify(accountDao).changeBalance(20L, new BigDecimal("108.00"));
 
         ArgumentCaptor<Transfer> captor = ArgumentCaptor.forClass(Transfer.class);
         verify(transferDao).createTransfer(captor.capture());
@@ -221,7 +221,7 @@ class TransferServiceTest {
 
         TransferDto.TransferResponse response = transferService.deposit(request, 1L, 1L);
 
-        verify(accountDao).changeBalance(10L, new BigDecimal("225.50"));
+        verify(accountDao).changeBalance(10L, new BigDecimal("125.50"));
         assertEquals(55L, response.id());
         assertEquals("DEPOSIT", response.type());
         assertEquals(1L, response.senderAccountId());
