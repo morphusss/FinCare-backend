@@ -15,6 +15,8 @@ public interface BeneficiaryDao {
 
     Beneficiary findById(Long id) throws NotFoundException;
 
+    boolean existsByUserIdAndAccountId(Long userId, Long beneficiaryAccountId);
+
     void delete(Long id);
 
     void deleteByUserId(Long userId);

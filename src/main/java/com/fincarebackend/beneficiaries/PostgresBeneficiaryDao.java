@@ -5,10 +5,12 @@ import com.fincarebackend.NotFoundException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
 import java.util.Collections;
 import java.util.List;
 
+@Repository
 public class PostgresBeneficiaryDao implements BeneficiaryDao {
 
     private final JdbcTemplate jdbcTemplate;
@@ -102,6 +104,20 @@ public class PostgresBeneficiaryDao implements BeneficiaryDao {
         } catch (IncorrectResultSizeDataAccessException e) {
             throw new NotFoundException("Beneficiary with id " + id + " not found");
         }
+    }
+
+    @Override
+    public boolean existsByUserIdAndAccountId(Long userId, Long beneficiaryAccountId) {
+        String sqlQuery = """
+            SELECT EXISTS(
+                SELECT 1
+                FROM beneficiaries
+                WHERE user_id = ? AND beneficiary_account_id = ?
+            )
+            """;
+
+        Boolean exists = jdbcTemplate.queryForObject(sqlQuery, Boolean.class, userId, beneficiaryAccountId);
+        return Boolean.TRUE.equals(exists);
     }
 
     @Override
