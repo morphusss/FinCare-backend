@@ -33,7 +33,7 @@ public class PostgresUserDao implements UserDao {
                 INSERT INTO users
                 (email, password_hash, first_name, last_name, role, status)
                 VALUES
-                (?, ?, ?, ?, ?, ?)
+                (?, ?, ?, ?, CAST(? AS user_role), CAST(? AS user_status))
                 RETURNING *
                 """;
 
@@ -67,7 +67,7 @@ public class PostgresUserDao implements UserDao {
         var sqlQuery = """
                 UPDATE users
                 SET email = ?, password_hash = ?, first_name = ?, last_name = ?,
-                role = ?, status = ?
+                role = CAST(? AS user_role), status = CAST(? AS user_status)
                 WHERE id = ?
                 RETURNING *
                 """;

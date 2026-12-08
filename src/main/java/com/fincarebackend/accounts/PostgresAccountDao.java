@@ -32,7 +32,7 @@ public class PostgresAccountDao implements AccountDao {
                 INSERT INTO accounts
                 (user_id, account_number, currency, balance, status)
                 VALUES
-                (?, ?, ?, ?, ?)
+                (?, ?, CAST(? AS account_currency), ?, CAST(? AS account_status))
                 RETURNING *
                 """;
 

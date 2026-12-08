@@ -36,7 +36,7 @@ public class PostgresTransferDao implements TransferDao {
                 (type, sender_account_id, recipient_account_id, source_amount,
                 destination_amount, applied_exchange_rate, status,
                 failure_message, reference_message)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (CAST(? AS transfer_type), ?, ?, ?, ?, ?, CAST(? AS transfer_status), ?, ?)
                 RETURNING *
                 """;
 
@@ -64,7 +64,7 @@ public class PostgresTransferDao implements TransferDao {
 
         var sqlQuery = """
                 UPDATE transfers
-                SET status = ?
+                SET status = CAST(? AS transfer_status)
                 WHERE id = ?
                 RETURNING *
                 """;
@@ -84,7 +84,7 @@ public class PostgresTransferDao implements TransferDao {
 
         var sqlQuery = """
                 UPDATE transfers
-                SET status = ?,
+                SET status = CAST(? AS transfer_status),
                 failure_message = ?
                 WHERE id = ?
                 RETURNING *
