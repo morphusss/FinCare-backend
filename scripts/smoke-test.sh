@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -u
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+
 BASE_URL="http://localhost:8080"
 TS=$(date +%s)
 ALICE_EMAIL="alice_${TS}@fincare.com"
@@ -10,6 +13,17 @@ TEST_PASS="Password123!"
 PASS_COUNT=0
 FAIL_COUNT=0
 RESULTS=()
+
+reset_db() {
+  echo "Resetting database via Docker Compose..."
+  docker compose -f "${PROJECT_ROOT}/docker-compose.yaml" down -v
+  docker compose -f "${PROJECT_ROOT}/docker-compose.yaml" up -d
+
+  until docker compose -f "${PROJECT_ROOT}/docker-compose.yaml" exec -T postgres pg_isready -U postgres >/dev/null 2>&1; do
+    sleep 1
+  done
+  echo "Database ready (init.sql applied)."
+}
 
 record_result() {
   local status="$1"
@@ -66,6 +80,8 @@ check_status() {
 }
 
 echo "=== FinCare Full Endpoint Smoke Test (${BASE_URL}) ==="
+
+reset_db
 
 # --- AUTH & USER ENDPOINTS ---
 
@@ -138,6 +154,12 @@ fi
 
 RES=$(request "GET" "/api/users/me" "$ALICE_TOKEN" "")
 check_status "7. GET /api/users/me (Alice profile)" "^200$" "$RES"
+
+RES=$(request "PUT" "/api/users/me" "$ALICE_TOKEN" '{"firstName":"AliceUpdated","lastName":"Tester"}')
+check_status "7b. PUT /api/users/me (Alice self-update)" "^200$" "$RES"
+
+RES=$(request "PUT" "/api/users/${BOB_ID}" "$ADMIN_TOKEN" '{"firstName":"BobUpdated","lastName":"Tester"}')
+check_status "7c. PUT /api/users/{id} (Admin update Bob)" "^200$" "$RES"
 
 # --- ACCOUNT ENDPOINTS ---
 
@@ -220,13 +242,19 @@ if [ -n "$BEN_ID" ]; then
   check_status "17b. DELETE /api/beneficiaries/{id}" "^20[04]$" "$RES"
 fi
 
-# --- ACCOUNT FREEZE / CLOSE & USER DEACTIVATE ---
+# --- ACCOUNT FREEZE / CLOSE & USER ROLE / DEACTIVATE ---
 
 RES=$(request "PATCH" "/api/accounts/${ALICE_USD_ID}/freeze" "$ADMIN_TOKEN" "")
 check_status "18. PATCH /api/accounts/{id}/freeze (Admin)" "^200$" "$RES"
 
 RES=$(request "PATCH" "/api/accounts/${ALICE_CLOSE_ID}/close" "$ALICE_TOKEN" "")
 check_status "19. PATCH /api/accounts/{id}/close (Customer)" "^200$" "$RES"
+
+RES=$(request "PATCH" "/api/users/${BOB_ID}/role?role=ADMIN" "$ADMIN_TOKEN" "")
+check_status "19b. PATCH /api/users/{id}/role (Admin promote Bob)" "^200$" "$RES"
+
+RES=$(request "PATCH" "/api/users/${BOB_ID}/role?role=CUSTOMER" "$ADMIN_TOKEN" "")
+check_status "19c. PATCH /api/users/{id}/role (Admin demote Bob)" "^200$" "$RES"
 
 RES=$(request "PATCH" "/api/users/${BOB_ID}/deactivate" "$ADMIN_TOKEN" "")
 check_status "20. PATCH /api/users/{id}/deactivate (Admin)" "^200$" "$RES"
@@ -243,5 +271,7 @@ for line in "${RESULTS[@]}"; do
 done
 echo "---------------------------------"
 echo "Passed: ${PASS_COUNT} | Failed: ${FAIL_COUNT}"
+
+reset_db
 
 [ "$FAIL_COUNT" -eq 0 ]
