@@ -49,6 +49,10 @@ Include the returned token in all protected requests using the `Authorization: B
 | `GET` | `/api/users/me` | Authenticated | `-` | Get the profile of the currently authenticated user. |
 | `GET` | `/api/users/{id}` | ADMIN | Path: `id` | Get a user's details by ID. |
 | `GET` | `/api/users` | ADMIN | `-` | List all registered users. |
+| `PUT` | `/api/users/me` | Authenticated | `UserDto.UpdateRequest` | Partially update the profile of the currently authenticated user. |
+| `PUT` | `/api/users/{id}` | ADMIN | Path: `id`; Body: `UserDto.UpdateRequest` | Partially update a user's profile by ID. |
+| `GET` | `/api/users/status/pending` | ADMIN | `-` | List all users with `PENDING` status awaiting approval. |
+| `PATCH` | `/api/users/{id}/role` | ADMIN | Path: `id`; Query: `role` (`ADMIN` or `CUSTOMER`) | Update a user's role by ID. |
 | `PATCH` | `/api/users/{id}/activate` | ADMIN | Path: `id` | Activate a user account by ID. |
 | `PATCH` | `/api/users/{id}/deactivate` | ADMIN | Path: `id` | Deactivate a user account by ID. |
 | `POST` | `/api/accounts` | Authenticated | `AccountDto.CreateAccountRequest` | Create a new multi-currency account for the authenticated user. |

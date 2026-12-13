@@ -43,6 +43,10 @@
 | `GET` | `/api/users/me` | Customer / Admin | *None* | Returns current authenticated user's profile. |
 | `GET` | `/api/users` | Admin | *None* | Lists all registered users. |
 | `GET` | `/api/users/{id}` | Admin | *None* | Fetches a user by ID. |
+| `PUT` | `/api/users/me` | Customer / Admin | `{"email":"alice.new@fincare.com","password":"NewPassword123!","firstName":"Alice","lastName":"Jones"}` | Partial update of the authenticated user's own profile. Returns `UserResponse`. |
+| `PUT` | `/api/users/{id}` | Admin | `{"email":"bob.new@fincare.com","firstName":"Robert"}` | Partial update of any user's profile by ID. Returns `UserResponse`. |
+| `GET` | `/api/users/status/pending` | Admin | *None* | Lists all users with `status: PENDING` (approval queue). Returns `List<AdminUserResponse>`. |
+| `PATCH` | `/api/users/{id}/role` | Admin | **Query:** `?role=ADMIN` | Updates a user's role. Allowed roles: `ADMIN`, `CUSTOMER`. Returns `AdminUserResponse`. |
 | `PATCH` | `/api/users/{id}/activate` | Admin | *None* | Sets user status to `ACTIVE`. |
 | `PATCH` | `/api/users/{id}/deactivate` | Admin | *None* | Sets user status to `SUSPENDED`. |
 

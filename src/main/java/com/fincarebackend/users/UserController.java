@@ -1,5 +1,6 @@
 package com.fincarebackend.users;
 
+import com.fincarebackend.BadRequestException;
 import com.fincarebackend.UserNotFoundException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,6 +35,31 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserDto.AdminUserResponse>> getAllUsers() throws Exception {
         return ResponseEntity.ok(userService.getAllUsers());
+    }
+
+
+    @PutMapping("/me")
+    public ResponseEntity<UserDto.UserResponse> updateCurrentUser(
+            Authentication authentication,
+            @RequestBody UserDto.UpdateRequest request) throws BadRequestException, UserNotFoundException {
+        Long userId = Long.parseLong(authentication.getName());
+        return ResponseEntity.ok(userService.updateUser(request, userId));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserDto.UserResponse> updateUserById(
+            @PathVariable Long id,
+            @RequestBody UserDto.UpdateRequest request) throws BadRequestException, UserNotFoundException {
+        return ResponseEntity.ok(userService.updateUser(request, id));
+    }
+
+    @PatchMapping("/{id}/role")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserDto.AdminUserResponse> updateUserRole(
+            @PathVariable Long id,
+            @RequestParam User.Role role) throws BadRequestException, UserNotFoundException {
+        return ResponseEntity.ok(userService.updateRole(id, role));
     }
 
     @PatchMapping("/{id}/activate")
