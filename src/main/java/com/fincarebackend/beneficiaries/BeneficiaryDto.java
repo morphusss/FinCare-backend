@@ -8,12 +8,12 @@ public final class BeneficiaryDto {
     }
 
     public record CreateBeneficiaryRequest(
-            Long targetAccountId,
+            String accountNumber,
             String nickname
     ) {
         public CreateBeneficiaryRequest {
-            if (targetAccountId == null || targetAccountId.equals(0L))
-                throw new IllegalArgumentException("Target account ID is required");
+            if (accountNumber == null || accountNumber.isBlank())
+                throw new IllegalArgumentException("Target account number is required");
 
             if (nickname == null || nickname.isBlank())
                 throw new IllegalArgumentException("Nickname is required");

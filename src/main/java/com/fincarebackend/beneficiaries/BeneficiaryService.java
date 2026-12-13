@@ -44,7 +44,7 @@ public class BeneficiaryService {
         if (!User.Status.ACTIVE.name().equals(user.status()))
             throw new UserNotFoundException("User must be active");
 
-        var targetAccount = accountDao.findById(request.targetAccountId());
+        var targetAccount = accountDao.findByAccountNumber(request.accountNumber());
         if (targetAccount.userId().equals(userId))
             throw new BadRequestException("Beneficiary account must be the different from the user account");
 

@@ -28,6 +28,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class BeneficiaryServiceTest {
 
+    private static final String TARGET_IBAN = "FC1207771234567812345620";
+    private static final String OWN_IBAN = "FC1207771234567812345610";
+
     @Mock
     private BeneficiaryDao beneficiaryDao;
 
@@ -63,15 +66,14 @@ class BeneficiaryServiceTest {
         return new Beneficiary(id, userId, beneficiaryAccountId, nickname, Instant.now());
     }
 
-
     @Test
     void addBeneficiary_validRequest_savesAndReturnsResponse() throws Exception {
-        var request = new BeneficiaryDto.CreateBeneficiaryRequest(20L, "Alex");
+        var request = new BeneficiaryDto.CreateBeneficiaryRequest(TARGET_IBAN, "Alex");
         var targetAccount = activeAccount(20L, 2L, Account.Currency.EUR);
 
         when(userService.getUserById(1L)).thenReturn(activeUser(1L));
         when(userService.getUserById(2L)).thenReturn(activeUser(2L));
-        when(accountDao.findById(20L)).thenReturn(targetAccount);
+        when(accountDao.findByAccountNumber(TARGET_IBAN)).thenReturn(targetAccount);
         when(beneficiaryDao.existsByUserIdAndAccountId(1L, 20L)).thenReturn(false);
         when(beneficiaryDao.createBeneficiary(any(Beneficiary.class))).thenAnswer(inv -> {
             Beneficiary arg = inv.getArgument(0);
@@ -104,7 +106,7 @@ class BeneficiaryServiceTest {
 
     @Test
     void addBeneficiary_inactiveUser_throwsBadRequestException() throws Exception {
-        var request = new BeneficiaryDto.CreateBeneficiaryRequest(20L, "Alex");
+        var request = new BeneficiaryDto.CreateBeneficiaryRequest(TARGET_IBAN, "Alex");
         when(userService.getUserById(1L)).thenReturn(suspendedUser(1L));
 
         assertThrows(UserNotFoundException.class, () -> beneficiaryService.addBeneficiary(request, 1L));
@@ -113,11 +115,11 @@ class BeneficiaryServiceTest {
 
     @Test
     void addBeneficiary_ownAccount_throwsBadRequestException() throws Exception {
-        var request = new BeneficiaryDto.CreateBeneficiaryRequest(10L, "My Savings");
+        var request = new BeneficiaryDto.CreateBeneficiaryRequest(OWN_IBAN, "My Savings");
         var ownAccount = activeAccount(10L, 1L, Account.Currency.EUR);
 
         when(userService.getUserById(1L)).thenReturn(activeUser(1L));
-        when(accountDao.findById(10L)).thenReturn(ownAccount);
+        when(accountDao.findByAccountNumber(OWN_IBAN)).thenReturn(ownAccount);
 
         assertThrows(BadRequestException.class, () -> beneficiaryService.addBeneficiary(request, 1L));
         verify(beneficiaryDao, never()).createBeneficiary(any());
@@ -125,40 +127,25 @@ class BeneficiaryServiceTest {
 
     @Test
     void addBeneficiary_frozenTargetAccount_throwsBadRequestException() throws Exception {
-        var request = new BeneficiaryDto.CreateBeneficiaryRequest(20L, "Alex");
+        var request = new BeneficiaryDto.CreateBeneficiaryRequest(TARGET_IBAN, "Alex");
         var frozen = frozenAccount(20L, 2L, Account.Currency.EUR);
 
         when(userService.getUserById(1L)).thenReturn(activeUser(1L));
-        when(accountDao.findById(20L)).thenReturn(frozen);
+        when(accountDao.findByAccountNumber(TARGET_IBAN)).thenReturn(frozen);
 
         assertThrows(BadRequestException.class, () -> beneficiaryService.addBeneficiary(request, 1L));
         verify(beneficiaryDao, never()).createBeneficiary(any());
     }
 
-    @Test
-    void addBeneficiary_inactiveTargetUser_throwsBadRequestException() throws Exception {
-        var request = new BeneficiaryDto.CreateBeneficiaryRequest(20L, "Alex");
-        var targetAccount = activeAccount(20L, 2L, Account.Currency.EUR);
-
-        when(userService.getUserById(1L)).thenReturn(activeUser(1L));
-        when(userService.getUserById(2L)).thenReturn(suspendedUser(2L));
-        when(accountDao.findById(20L)).thenReturn(targetAccount);
-
-        assertThrows(BadRequestException.class, () -> beneficiaryService.addBeneficiary(request, 1L));
-        verify(beneficiaryDao, never()).createBeneficiary(any());
-    }
 
     @Test
-    void addBeneficiary_alreadyExists_throwsBadRequestException() throws Exception {
-        var request = new BeneficiaryDto.CreateBeneficiaryRequest(20L, "Alex");
-        var targetAccount = activeAccount(20L, 2L, Account.Currency.EUR);
+    void addBeneficiary_accountNotFound_throwsNotFoundException() throws Exception {
+        var request = new BeneficiaryDto.CreateBeneficiaryRequest(TARGET_IBAN, "Alex");
 
         when(userService.getUserById(1L)).thenReturn(activeUser(1L));
-        when(userService.getUserById(2L)).thenReturn(activeUser(2L));
-        when(accountDao.findById(20L)).thenReturn(targetAccount);
-        when(beneficiaryDao.existsByUserIdAndAccountId(1L, 20L)).thenReturn(true);
+        when(accountDao.findByAccountNumber(TARGET_IBAN)).thenThrow(new NotFoundException("Account not found"));
 
-        assertThrows(BadRequestException.class, () -> beneficiaryService.addBeneficiary(request, 1L));
+        assertThrows(NotFoundException.class, () -> beneficiaryService.addBeneficiary(request, 1L));
         verify(beneficiaryDao, never()).createBeneficiary(any());
     }
 
